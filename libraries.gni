@@ -12,7 +12,5 @@ rust_native_libs_names = [
 ]
 
 rust_native_libs_targets = [
-  # TODO(abarth): This dependency is needed to build Rust targets but breaks
-  # the drivers build.
-  # "//third_party/cairo",
+  "//third_party/cairo",
 ]
