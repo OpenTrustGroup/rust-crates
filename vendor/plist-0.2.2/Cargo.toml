@@ -1,0 +1,23 @@
+[package]
+name = "plist"
+version = "0.2.2"
+authors = ["Ed Barnard <eabarnard@gmail.com>"]
+description = "A rusty plist parser. Supports Serde serialization."
+license = "MIT"
+repository = "https://github.com/ebarnard/rust-plist/"
+documentation = "https://docs.rs/plist/0.2.2/plist/"
+keywords = ["plist", "parser"]
+build = "build.rs"
+
+[features]
+default = ["serde"]
+
+[dependencies]
+base64 = "0.5.1"
+byteorder = "1.0.0"
+chrono = "0.3.0"
+xml-rs = "0.4.1"
+serde = { version = "1.0.2", optional = true }
+
+[dev-dependencies]
+serde_derive = { version = "1.0.2" }
