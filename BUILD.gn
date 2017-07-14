@@ -206,6 +206,13 @@ rust_info("libflate-0.1.9") {
   ]
 }
 
+rust_info("log-0.3.8") {
+  name = "log"
+
+  deps = [
+  ]
+}
+
 rust_info("memchr-1.0.1") {
   name = "memchr"
 
