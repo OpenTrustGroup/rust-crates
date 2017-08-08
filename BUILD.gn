@@ -2,6 +2,10 @@
 
 import("//build/rust/rust_info.gni")
 
+rust_info("adler32-1.0.1") {
+  name = "adler32"
+}
+
 rust_info("base64-0.5.2") {
   name = "base64"
 
@@ -15,59 +19,41 @@ rust_info("bincode-0.8.0") {
 
   deps = [
     ":byteorder-1.1.0",
-    ":num-traits-0.1.39",
-    ":serde-1.0.9",
+    ":num-traits-0.1.40",
+    ":serde-1.0.11",
   ]
 }
 
 rust_info("bitflags-0.7.0") {
   name = "bitflags"
-
-  deps = [
-  ]
 }
 
 rust_info("bitflags-0.8.2") {
   name = "bitflags"
-
-  deps = [
-  ]
 }
 
 rust_info("byte-tools-0.1.3") {
   name = "byte-tools"
-
-  deps = [
-  ]
 }
 
-rust_info("bytecount-0.1.6") {
+rust_info("bytecount-0.1.7") {
   name = "bytecount"
 
   deps = [
-    ":simd-0.1.1",
+    ":simd-0.2.0",
   ]
 }
 
 rust_info("byteorder-0.5.3") {
   name = "byteorder"
-
-  deps = [
-  ]
 }
 
 rust_info("byteorder-1.1.0") {
   name = "byteorder"
-
-  deps = [
-  ]
 }
 
 rust_info("c_vec-1.2.1") {
   name = "c_vec"
-
-  deps = [
-  ]
 }
 
 rust_info("cairo-rs-0.1.3") {
@@ -76,7 +62,7 @@ rust_info("cairo-rs-0.1.3") {
   deps = [
     ":c_vec-1.2.1",
     ":cairo-sys-rs-0.3.4",
-    ":libc-0.2.26",
+    ":libc-0.2.29",
     ":winapi-0.2.8",
   ]
 }
@@ -85,7 +71,7 @@ rust_info("cairo-sys-rs-0.3.4") {
   name = "cairo-sys-rs"
 
   deps = [
-    ":libc-0.2.26",
+    ":libc-0.2.29",
     ":pkg-config-0.3.9",
     ":winapi-0.2.8",
   ]
@@ -101,7 +87,7 @@ rust_info("chrono-0.3.0") {
   name = "chrono"
 
   deps = [
-    ":num-0.1.39",
+    ":num-0.1.40",
     ":time-0.1.38",
   ]
 }
@@ -116,16 +102,10 @@ rust_info("conv-0.3.3") {
 
 rust_info("crossbeam-0.2.10") {
   name = "crossbeam"
-
-  deps = [
-  ]
 }
 
 rust_info("custom_derive-0.1.7") {
   name = "custom_derive"
-
-  deps = [
-  ]
 }
 
 rust_info("digest-0.5.2") {
@@ -147,16 +127,10 @@ rust_info("digest-buffer-0.3.1") {
 
 rust_info("dtoa-0.4.1") {
   name = "dtoa"
-
-  deps = [
-  ]
 }
 
 rust_info("fake-simd-0.1.2") {
   name = "fake-simd"
-
-  deps = [
-  ]
 }
 
 rust_info("generic-array-0.7.2") {
@@ -170,9 +144,6 @@ rust_info("generic-array-0.7.2") {
 
 rust_info("itoa-0.3.1") {
   name = "itoa"
-
-  deps = [
-  ]
 }
 
 rust_info("kernel32-sys-0.2.2") {
@@ -186,30 +157,18 @@ rust_info("kernel32-sys-0.2.2") {
 
 rust_info("lazy_static-0.2.8") {
   name = "lazy_static"
-
-  deps = [
-  ]
 }
 
-rust_info("libc-0.2.26") {
+rust_info("libc-0.2.29") {
   name = "libc"
-
-  deps = [
-  ]
 }
 
-rust_info("libflate-0.1.9") {
+rust_info("libflate-0.1.10") {
   name = "libflate"
 
   deps = [
+    ":adler32-1.0.1",
     ":byteorder-1.1.0",
-  ]
-}
-
-rust_info("log-0.3.8") {
-  name = "log"
-
-  deps = [
   ]
 }
 
@@ -217,7 +176,7 @@ rust_info("memchr-1.0.1") {
   name = "memchr"
 
   deps = [
-    ":libc-0.2.26",
+    ":libc-0.2.29",
   ]
 }
 
@@ -229,52 +188,43 @@ rust_info("nodrop-0.1.9") {
   ]
 }
 
-rust_info("num-0.1.39") {
+rust_info("num-0.1.40") {
   name = "num"
 
   deps = [
-    ":num-integer-0.1.34",
-    ":num-iter-0.1.33",
-    ":num-traits-0.1.39",
+    ":num-integer-0.1.35",
+    ":num-iter-0.1.34",
+    ":num-traits-0.1.40",
   ]
 }
 
-rust_info("num-integer-0.1.34") {
+rust_info("num-integer-0.1.35") {
   name = "num-integer"
 
   deps = [
-    ":num-traits-0.1.39",
+    ":num-traits-0.1.40",
   ]
 }
 
-rust_info("num-iter-0.1.33") {
+rust_info("num-iter-0.1.34") {
   name = "num-iter"
 
   deps = [
-    ":num-integer-0.1.34",
-    ":num-traits-0.1.39",
+    ":num-integer-0.1.35",
+    ":num-traits-0.1.40",
   ]
 }
 
-rust_info("num-traits-0.1.39") {
+rust_info("num-traits-0.1.40") {
   name = "num-traits"
-
-  deps = [
-  ]
 }
 
 rust_info("odds-0.2.25") {
   name = "odds"
-
-  deps = [
-  ]
 }
 
 rust_info("pkg-config-0.3.9") {
   name = "pkg-config"
-
-  deps = [
-  ]
 }
 
 rust_info("plist-0.2.2") {
@@ -284,23 +234,17 @@ rust_info("plist-0.2.2") {
     ":base64-0.5.2",
     ":byteorder-1.1.0",
     ":chrono-0.3.0",
-    ":serde-1.0.9",
+    ":serde-1.0.11",
     ":xml-rs-0.4.1",
   ]
 }
 
 rust_info("quote-0.3.15") {
   name = "quote"
-
-  deps = [
-  ]
 }
 
-rust_info("redox_syscall-0.1.24") {
+rust_info("redox_syscall-0.1.29") {
   name = "redox_syscall"
-
-  deps = [
-  ]
 }
 
 rust_info("same-file-0.1.3") {
@@ -312,14 +256,11 @@ rust_info("same-file-0.1.3") {
   ]
 }
 
-rust_info("serde-1.0.9") {
+rust_info("serde-1.0.11") {
   name = "serde"
-
-  deps = [
-  ]
 }
 
-rust_info("serde_derive-1.0.9") {
+rust_info("serde_derive-1.0.11") {
   name = "serde_derive"
 
   deps = [
@@ -344,16 +285,16 @@ rust_info("serde_json-1.0.2") {
   deps = [
     ":dtoa-0.4.1",
     ":itoa-0.3.1",
-    ":num-traits-0.1.39",
-    ":serde-1.0.9",
+    ":num-traits-0.1.40",
+    ":serde-1.0.11",
   ]
 }
 
-rust_info("serde_test-1.0.9") {
+rust_info("serde_test-1.0.11") {
   name = "serde_test"
 
   deps = [
-    ":serde-1.0.9",
+    ":serde-1.0.11",
   ]
 }
 
@@ -369,11 +310,8 @@ rust_info("sha2-0.5.3") {
   ]
 }
 
-rust_info("simd-0.1.1") {
+rust_info("simd-0.2.0") {
   name = "simd"
-
-  deps = [
-  ]
 }
 
 rust_info("syn-0.11.11") {
@@ -401,10 +339,10 @@ rust_info("syntect-1.7.1") {
     ":bincode-0.8.0",
     ":bitflags-0.8.2",
     ":lazy_static-0.2.8",
-    ":libflate-0.1.9",
+    ":libflate-0.1.10",
     ":plist-0.2.2",
-    ":serde-1.0.9",
-    ":serde_derive-1.0.9",
+    ":serde-1.0.11",
+    ":serde_derive-1.0.11",
     ":serde_json-1.0.2",
     ":walkdir-1.0.7",
   ]
@@ -415,24 +353,18 @@ rust_info("time-0.1.38") {
 
   deps = [
     ":kernel32-sys-0.2.2",
-    ":libc-0.2.26",
-    ":redox_syscall-0.1.24",
+    ":libc-0.2.29",
+    ":redox_syscall-0.1.29",
     ":winapi-0.2.8",
   ]
 }
 
 rust_info("typenum-1.5.2") {
   name = "typenum"
-
-  deps = [
-  ]
 }
 
 rust_info("unicode-xid-0.0.4") {
   name = "unicode-xid"
-
-  deps = [
-  ]
 }
 
 rust_info("walkdir-1.0.7") {
@@ -447,16 +379,10 @@ rust_info("walkdir-1.0.7") {
 
 rust_info("winapi-0.2.8") {
   name = "winapi"
-
-  deps = [
-  ]
 }
 
 rust_info("winapi-build-0.1.1") {
   name = "winapi-build"
-
-  deps = [
-  ]
 }
 
 rust_info("xml-rs-0.4.1") {

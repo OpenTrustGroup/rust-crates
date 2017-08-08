@@ -1,4 +1,0 @@
-extern crate simd;
-use simd::{f32x4, u32x4};
-
-fn julia_point(x: f32x4, y: f32x4, cx: f32, cy: f32)
