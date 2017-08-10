@@ -52,6 +52,10 @@ rust_info("byteorder-1.1.0") {
   name = "byteorder"
 }
 
+rust_info("bytes-0.3.0") {
+  name = "bytes"
+}
+
 rust_info("c_vec-1.2.1") {
   name = "c_vec"
 }
@@ -81,6 +85,10 @@ rust_info("cairo-sys-rs-0.3.4") {
   non_rust_deps = [
     "//third_party/cairo",
   ]
+}
+
+rust_info("cfg-if-0.1.2") {
+  name = "cfg-if"
 }
 
 rust_info("chrono-0.3.0") {
@@ -129,6 +137,14 @@ rust_info("dtoa-0.4.1") {
   name = "dtoa"
 }
 
+rust_info("env_logger-0.4.3") {
+  name = "env_logger"
+
+  deps = [
+    ":log-0.3.8",
+  ]
+}
+
 rust_info("fake-simd-0.1.2") {
   name = "fake-simd"
 }
@@ -139,6 +155,15 @@ rust_info("generic-array-0.7.2") {
   deps = [
     ":nodrop-0.1.9",
     ":typenum-1.5.2",
+  ]
+}
+
+rust_info("iovec-0.1.0") {
+  name = "iovec"
+
+  deps = [
+    ":libc-0.2.29",
+    ":winapi-0.2.8",
   ]
 }
 
@@ -159,6 +184,10 @@ rust_info("lazy_static-0.2.8") {
   name = "lazy_static"
 }
 
+rust_info("lazycell-0.5.1") {
+  name = "lazycell"
+}
+
 rust_info("libc-0.2.29") {
   name = "libc"
 }
@@ -172,11 +201,59 @@ rust_info("libflate-0.1.10") {
   ]
 }
 
+rust_info("log-0.3.8") {
+  name = "log"
+}
+
 rust_info("memchr-1.0.1") {
   name = "memchr"
 
   deps = [
     ":libc-0.2.29",
+  ]
+}
+
+rust_info("mio-0.6.10") {
+  name = "mio"
+
+  deps = [
+    ":bytes-0.3.0",
+    ":env_logger-0.4.3",
+    ":iovec-0.1.0",
+    ":kernel32-sys-0.2.2",
+    ":lazycell-0.5.1",
+    ":libc-0.2.29",
+    ":log-0.3.8",
+    "//rust/magenta-rs:magenta",
+    "//rust/magenta-rs/magenta-sys",
+    ":miow-0.2.1",
+    ":net2-0.2.31",
+    ":slab-0.3.0",
+    ":tempdir-0.3.5",
+    ":winapi-0.2.8",
+  ]
+}
+
+rust_info("miow-0.2.1") {
+  name = "miow"
+
+  deps = [
+    ":kernel32-sys-0.2.2",
+    ":net2-0.2.31",
+    ":winapi-0.2.8",
+    ":ws2_32-sys-0.2.1",
+  ]
+}
+
+rust_info("net2-0.2.31") {
+  name = "net2"
+
+  deps = [
+    ":cfg-if-0.1.2",
+    ":kernel32-sys-0.2.2",
+    ":libc-0.2.29",
+    ":winapi-0.2.8",
+    ":ws2_32-sys-0.2.1",
   ]
 }
 
@@ -243,7 +320,16 @@ rust_info("quote-0.3.15") {
   name = "quote"
 }
 
-rust_info("redox_syscall-0.1.29") {
+rust_info("rand-0.3.16") {
+  name = "rand"
+
+  deps = [
+    ":libc-0.2.29",
+    "//rust/magenta-rs:magenta",
+  ]
+}
+
+rust_info("redox_syscall-0.1.30") {
   name = "redox_syscall"
 }
 
@@ -314,6 +400,10 @@ rust_info("simd-0.2.0") {
   name = "simd"
 }
 
+rust_info("slab-0.3.0") {
+  name = "slab"
+}
+
 rust_info("syn-0.11.11") {
   name = "syn"
 
@@ -348,13 +438,21 @@ rust_info("syntect-1.7.1") {
   ]
 }
 
+rust_info("tempdir-0.3.5") {
+  name = "tempdir"
+
+  deps = [
+    ":rand-0.3.16",
+  ]
+}
+
 rust_info("time-0.1.38") {
   name = "time"
 
   deps = [
     ":kernel32-sys-0.2.2",
     ":libc-0.2.29",
-    ":redox_syscall-0.1.29",
+    ":redox_syscall-0.1.30",
     ":winapi-0.2.8",
   ]
 }
@@ -383,6 +481,15 @@ rust_info("winapi-0.2.8") {
 
 rust_info("winapi-build-0.1.1") {
   name = "winapi-build"
+}
+
+rust_info("ws2_32-sys-0.2.1") {
+  name = "ws2_32-sys"
+
+  deps = [
+    ":winapi-0.2.8",
+    ":winapi-build-0.1.1",
+  ]
 }
 
 rust_info("xml-rs-0.4.1") {
