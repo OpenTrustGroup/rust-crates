@@ -218,6 +218,23 @@ rust_info("log-0.3.8") {
   name = "log"
 }
 
+rust_info("magenta-0.1.1") {
+  name = "magenta"
+
+  deps = [
+    ":conv-0.3.3",
+    ":magenta-sys-0.1.1",
+  ]
+}
+
+rust_info("magenta-sys-0.1.1") {
+  name = "magenta-sys"
+
+  deps = [
+    ":bitflags-0.7.0",
+  ]
+}
+
 rust_info("memchr-1.0.1") {
   name = "memchr"
 
