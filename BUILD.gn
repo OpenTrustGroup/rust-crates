@@ -21,7 +21,7 @@ rust_info("bincode-0.8.0") {
   deps = [
     ":byteorder-1.1.0",
     ":num-traits-0.1.40",
-    ":serde-1.0.11",
+    ":serde-1.0.15",
   ]
 }
 
@@ -66,7 +66,7 @@ rust_info("bytes-0.4.5") {
 
   deps = [
     ":byteorder-1.1.0",
-    ":iovec-0.1.0",
+    ":iovec-0.1.1",
   ]
 }
 
@@ -80,7 +80,7 @@ rust_info("cairo-rs-0.1.3") {
   deps = [
     ":c_vec-1.2.1",
     ":cairo-sys-rs-0.3.4",
-    ":libc-0.2.29",
+    ":libc-0.2.32",
     ":winapi-0.2.8",
   ]
 }
@@ -89,7 +89,7 @@ rust_info("cairo-sys-rs-0.3.4") {
   name = "cairo-sys-rs"
 
   deps = [
-    ":libc-0.2.29",
+    ":libc-0.2.32",
     ":pkg-config-0.3.9",
     ":winapi-0.2.8",
   ]
@@ -134,7 +134,7 @@ rust_info("digest-0.5.2") {
   name = "digest"
 
   deps = [
-    ":generic-array-0.7.2",
+    ":generic-array-0.7.3",
   ]
 }
 
@@ -143,7 +143,7 @@ rust_info("digest-buffer-0.3.1") {
 
   deps = [
     ":byte-tools-0.1.3",
-    ":generic-array-0.7.2",
+    ":generic-array-0.7.3",
   ]
 }
 
@@ -163,29 +163,45 @@ rust_info("fake-simd-0.1.2") {
   name = "fake-simd"
 }
 
-rust_info("futures-0.1.15") {
+rust_info("fuchsia-zircon-0.2.1") {
+  name = "fuchsia-zircon"
+
+  deps = [
+    ":fuchsia-zircon-sys-0.2.0",
+  ]
+}
+
+rust_info("fuchsia-zircon-sys-0.2.0") {
+  name = "fuchsia-zircon-sys"
+
+  deps = [
+    ":bitflags-0.7.0",
+  ]
+}
+
+rust_info("futures-0.1.16") {
   name = "futures"
 }
 
-rust_info("generic-array-0.7.2") {
+rust_info("generic-array-0.7.3") {
   name = "generic-array"
 
   deps = [
     ":nodrop-0.1.9",
-    ":typenum-1.5.2",
+    ":typenum-1.9.0",
   ]
 }
 
-rust_info("iovec-0.1.0") {
+rust_info("iovec-0.1.1") {
   name = "iovec"
 
   deps = [
-    ":libc-0.2.29",
+    ":libc-0.2.32",
     ":winapi-0.2.8",
   ]
 }
 
-rust_info("itoa-0.3.2") {
+rust_info("itoa-0.3.4") {
   name = "itoa"
 }
 
@@ -198,7 +214,7 @@ rust_info("kernel32-sys-0.2.2") {
   ]
 }
 
-rust_info("lazy_static-0.2.8") {
+rust_info("lazy_static-0.2.9") {
   name = "lazy_static"
 }
 
@@ -206,7 +222,7 @@ rust_info("lazycell-0.5.1") {
   name = "lazycell"
 }
 
-rust_info("libc-0.2.29") {
+rust_info("libc-0.2.32") {
   name = "libc"
 }
 
@@ -244,7 +260,7 @@ rust_info("memchr-1.0.1") {
   name = "memchr"
 
   deps = [
-    ":libc-0.2.29",
+    ":libc-0.2.32",
   ]
 }
 
@@ -265,7 +281,7 @@ rust_info("net2-0.2.31") {
   deps = [
     ":cfg-if-0.1.2",
     ":kernel32-sys-0.2.2",
-    ":libc-0.2.29",
+    ":libc-0.2.32",
     ":winapi-0.2.8",
     ":ws2_32-sys-0.2.1",
   ]
@@ -325,7 +341,7 @@ rust_info("plist-0.2.3") {
     ":base64-0.6.0",
     ":byteorder-1.1.0",
     ":chrono-0.4.0",
-    ":serde-1.0.11",
+    ":serde-1.0.15",
     ":xml-rs-0.6.1",
   ]
 }
@@ -338,12 +354,12 @@ rust_info("rand-0.3.16") {
   name = "rand"
 
   deps = [
-    ":libc-0.2.29",
+    ":libc-0.2.32",
     ":magenta-0.1.1",
   ]
 }
 
-rust_info("redox_syscall-0.1.30") {
+rust_info("redox_syscall-0.1.31") {
   name = "redox_syscall"
 }
 
@@ -364,21 +380,21 @@ rust_info("scoped-tls-0.1.0") {
   name = "scoped-tls"
 }
 
-rust_info("serde-1.0.11") {
+rust_info("serde-1.0.15") {
   name = "serde"
 }
 
-rust_info("serde_derive-1.0.11") {
+rust_info("serde_derive-1.0.15") {
   name = "serde_derive"
 
   deps = [
     ":quote-0.3.15",
-    ":serde_derive_internals-0.15.1",
+    ":serde_derive_internals-0.16.0",
     ":syn-0.11.11",
   ]
 }
 
-rust_info("serde_derive_internals-0.15.1") {
+rust_info("serde_derive_internals-0.16.0") {
   name = "serde_derive_internals"
 
   deps = [
@@ -387,22 +403,22 @@ rust_info("serde_derive_internals-0.15.1") {
   ]
 }
 
-rust_info("serde_json-1.0.2") {
+rust_info("serde_json-1.0.3") {
   name = "serde_json"
 
   deps = [
     ":dtoa-0.4.2",
-    ":itoa-0.3.2",
+    ":itoa-0.3.4",
     ":num-traits-0.1.40",
-    ":serde-1.0.11",
+    ":serde-1.0.15",
   ]
 }
 
-rust_info("serde_test-1.0.11") {
+rust_info("serde_test-1.0.15") {
   name = "serde_test"
 
   deps = [
-    ":serde-1.0.11",
+    ":serde-1.0.15",
   ]
 }
 
@@ -414,7 +430,7 @@ rust_info("sha2-0.5.3") {
     ":digest-0.5.2",
     ":digest-buffer-0.3.1",
     ":fake-simd-0.1.2",
-    ":generic-array-0.7.2",
+    ":generic-array-0.7.3",
   ]
 }
 
@@ -423,6 +439,10 @@ rust_info("simd-0.2.0") {
 }
 
 rust_info("slab-0.3.0") {
+  name = "slab"
+}
+
+rust_info("slab-0.4.0") {
   name = "slab"
 }
 
@@ -444,18 +464,18 @@ rust_info("synom-0.11.3") {
   ]
 }
 
-rust_info("syntect-1.7.1") {
+rust_info("syntect-1.7.3") {
   name = "syntect"
 
   deps = [
     ":bincode-0.8.0",
     ":bitflags-0.8.2",
-    ":lazy_static-0.2.8",
+    ":lazy_static-0.2.9",
     ":libflate-0.1.11",
     ":plist-0.2.3",
-    ":serde-1.0.11",
-    ":serde_derive-1.0.11",
-    ":serde_json-1.0.2",
+    ":serde-1.0.15",
+    ":serde_derive-1.0.15",
+    ":serde_json-1.0.3",
     ":walkdir-1.0.7",
   ]
 }
@@ -473,9 +493,24 @@ rust_info("time-0.1.38") {
 
   deps = [
     ":kernel32-sys-0.2.2",
-    ":libc-0.2.29",
-    ":redox_syscall-0.1.30",
+    ":libc-0.2.32",
+    ":redox_syscall-0.1.31",
     ":winapi-0.2.8",
+  ]
+}
+
+rust_info("tokio-core-0.1.10") {
+  name = "tokio-core"
+
+  deps = [
+    ":bytes-0.4.5",
+    ":futures-0.1.16",
+    ":iovec-0.1.1",
+    ":log-0.3.8",
+    "//third_party/rust-mirrors/mio",
+    ":scoped-tls-0.1.0",
+    ":slab-0.4.0",
+    ":tokio-io-0.1.3",
   ]
 }
 
@@ -484,12 +519,12 @@ rust_info("tokio-io-0.1.3") {
 
   deps = [
     ":bytes-0.4.5",
-    ":futures-0.1.15",
+    ":futures-0.1.16",
     ":log-0.3.8",
   ]
 }
 
-rust_info("typenum-1.5.2") {
+rust_info("typenum-1.9.0") {
   name = "typenum"
 }
 
