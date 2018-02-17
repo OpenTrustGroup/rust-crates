@@ -69,10 +69,12 @@
 //! # fn main() {
 //! # }
 //! ```
-#![doc(html_logo_url = "https://rust-num.github.io/num/rust-logo-128x128-blk-v2.png",
-       html_favicon_url = "https://rust-num.github.io/num/favicon.ico",
-       html_root_url = "https://rust-num.github.io/num/",
-       html_playground_url = "http://play.integer32.com/")]
+//!
+//! ## Compatibility
+//!
+//! The `num-bigint` crate is tested for rustc 1.8 and greater.
+
+#![doc(html_root_url = "https://docs.rs/num-bigint/0.1")]
 
 #[cfg(any(feature = "rand", test))]
 extern crate rand;

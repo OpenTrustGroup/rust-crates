@@ -12,7 +12,7 @@
 
 [package]
 name = "futures"
-version = "0.1.17"
+version = "0.1.18"
 authors = ["Alex Crichton <alex@alexcrichton.com>"]
 description = "An implementation of futures and streams featuring zero allocations,\ncomposability, and iterator-like interfaces.\n"
 homepage = "https://github.com/alexcrichton/futures-rs"
@@ -26,11 +26,11 @@ repository = "https://github.com/alexcrichton/futures-rs"
 [dependencies]
 
 [features]
+default = ["use_std", "with-deprecated"]
 use_std = []
 with-deprecated = []
-default = ["use_std", "with-deprecated"]
-[badges.travis-ci]
+[badges.appveyor]
 repository = "alexcrichton/futures-rs"
 
-[badges.appveyor]
+[badges.travis-ci]
 repository = "alexcrichton/futures-rs"

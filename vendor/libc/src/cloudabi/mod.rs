@@ -4,6 +4,7 @@ pub type pthread_key_t = usize;
 pub type pthread_t = usize;
 pub type sa_family_t = u8;
 pub type socklen_t = usize;
+pub type time_t = i64;
 
 s! {
     pub struct addrinfo {
@@ -150,6 +151,9 @@ cfg_if! {
     if #[cfg(target_arch = "aarch64")] {
         mod aarch64;
         pub use self::aarch64::*;
+    } else if #[cfg(any(target_arch = "arm"))] {
+        mod arm;
+        pub use self::arm::*;
     } else if #[cfg(any(target_arch = "x86"))] {
         mod x86;
         pub use self::x86::*;

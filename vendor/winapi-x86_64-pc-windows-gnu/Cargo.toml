@@ -12,7 +12,7 @@
 
 [package]
 name = "winapi-x86_64-pc-windows-gnu"
-version = "0.3.2"
+version = "0.4.0"
 authors = ["Peter Atashian <retep998@gmail.com>"]
 build = "build.rs"
 include = ["src/*", "lib/*", "Cargo.toml", "build.rs"]

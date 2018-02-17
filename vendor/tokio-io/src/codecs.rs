@@ -30,6 +30,7 @@ impl Encoder for BytesCodec {
     type Error = io::Error;
 
     fn encode(&mut self, data: Bytes, buf: &mut BytesMut) -> Result<(), io::Error> {
+        buf.reserve(data.len());
         buf.put(data);
         Ok(())
     }
@@ -94,11 +95,14 @@ impl Decoder for LinesCodec {
         Ok(match self.decode(buf)? {
             Some(frame) => Some(frame),
             None => {
+                // No terminating newline - return remaining data, if any
                 if buf.is_empty() || buf == &b"\r"[..] {
                     None
                 } else {
-                    let line = without_carriage_return(&buf[..]);
+                    let line = buf.take();
+                    let line = without_carriage_return(&line);
                     let line = utf8(line)?;
+                    self.next_index = 0;
                     Some(line.to_string())
                 }
             }
@@ -111,6 +115,7 @@ impl Encoder for LinesCodec {
     type Error = io::Error;
 
     fn encode(&mut self, line: String, buf: &mut BytesMut) -> Result<(), io::Error> {
+        buf.reserve(line.len() + 1);
         buf.put(line);
         buf.put_u8(b'\n');
         Ok(())

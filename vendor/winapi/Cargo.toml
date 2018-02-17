@@ -12,7 +12,7 @@
 
 [package]
 name = "winapi"
-version = "0.3.3"
+version = "0.3.4"
 authors = ["Peter Atashian <retep998@gmail.com>"]
 build = "build.rs"
 include = ["/src/**/*", "/Cargo.toml", "/LICENSE-MIT", "/LICENSE-APACHE", "/build.rs", "/README.md"]
@@ -94,6 +94,7 @@ dde = []
 ddraw = []
 ddrawi = []
 ddrawint = []
+debug = []
 debugapi = []
 devguid = []
 devpkey = []
@@ -320,9 +321,9 @@ wtypes = []
 wtypesbase = []
 xinput = []
 [target.i686-pc-windows-gnu.dependencies.winapi-i686-pc-windows-gnu]
-version = "0.3"
+version = "0.4"
 [target.x86_64-pc-windows-gnu.dependencies.winapi-x86_64-pc-windows-gnu]
-version = "0.3"
+version = "0.4"
 [badges.appveyor]
 branch = "0.3"
 repository = "retep998/winapi-rs"
