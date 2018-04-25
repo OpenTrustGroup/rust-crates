@@ -5,5 +5,9 @@ rust:
   - beta
   - nightly
 matrix:
-  allow_failures:
+  include:
     - rust: nightly
+      env: FEATURES="--features nightly"
+
+script:
+  - cargo test $FEATURES

@@ -14,7 +14,7 @@
 /// (which traits are required depending on what type of fields are used).
 ///
 /// The syntax of this macro is composed of declarations ended by semicolons. There are two types
-/// of delcarations: default type, and fields.
+/// of declarations: default type, and fields.
 ///
 /// A default type is just a type followed by a semicolon. This will affect all the following field
 /// declarations.
@@ -209,7 +209,7 @@ macro_rules! bitfield_fields {
 ///
 /// In most of the case, you will not directly call this macros, but use `bitfield`.
 ///
-/// The syntax is `struct TheNameOfTheStruct` folowowed by the syntax of `bitfield_fields`.
+/// The syntax is `struct TheNameOfTheStruct` followed by the syntax of `bitfield_fields`.
 ///
 /// The write-only fields are ignored.
 ///
@@ -425,7 +425,10 @@ macro_rules! bitfield_struct {
 /// The syntax of this macro is the syntax of `bitfield_struct`, a semicolon, and then the syntax
 /// of `bitfield_fields`.
 ///
-/// If you put `impl Debug;` after the first semicolon, an implementation of `fmt::Debug` will be
+/// If you put `no default BitRange` after the first semicolon, no implementation of `BitRange` will
+/// be generated.
+///
+/// If you put `impl Debug;` an implementation of `fmt::Debug` will be
 /// generated with the `bitfield_debug` macro.
 ///
 /// The difference with calling those macros separately is that `bitfield_fields` is called
@@ -445,6 +448,31 @@ macro_rules! bitfield_struct {
 ///   // The fields default to u16
 ///   field1, set_field1: 10, 0;
 ///   pub field2, _ : 12, 3;
+/// }
+/// ```
+///
+/// or with a custom `BitRange` implementation :
+/// ```rust
+/// # #[macro_use] extern crate bitfield;
+/// # use bitfield::BitRange;
+/// # fn main() {}
+/// bitfield!{
+///   pub struct BitField1(u16);
+///   no default BitRange;
+///   impl Debug;
+///   u8;
+///   field1, set_field1: 10, 0;
+///   pub field2, _ : 12, 3;
+/// }
+/// impl BitRange<u8> for BitField1 {
+///     fn bit_range(&self, msb: usize, lsb: usize) -> u8 {
+///         let width = msb - lsb + 1;
+///         let mask = (1 << width) - 1;
+///         ((self.0 >> lsb) & mask) as u8
+///     }
+///     fn set_bit_range(&mut self, msb: usize, lsb: usize, value: u8) {
+///         self.0 = (value as u16) << lsb;
+///     }
 /// }
 /// ```
 #[macro_export]
@@ -485,12 +513,30 @@ macro_rules! bitfield {
             bitfield_fields!{$($rest)*}
         }
     };
+    ($(#[$attribute:meta])* ($($vis:tt)*) struct $name:ident($t:ty); impl Debug; no default BitRange; $($rest:tt)*) => {
+        bitfield!{$(#[$attribute])* ($($vis)*) struct $name($t); no default BitRange; impl Debug; $($rest)*}
+    };
+    ($(#[$attribute:meta])* ($($vis:tt)*) struct $name:ident($t:ty); no default BitRange; impl Debug; $($rest:tt)*) => {
+        impl $crate::fmt::Debug for $name {
+            bitfield_debug!{struct $name; $($rest)*}
+        }
+
+        bitfield!{$(#[$attribute])* ($($vis)*) struct $name($t); no default BitRange; $($rest)*}
+    };
     ($(#[$attribute:meta])* ($($vis:tt)*) struct $name:ident($t:ty); impl Debug; $($rest:tt)*) => {
         impl $crate::fmt::Debug for $name {
             bitfield_debug!{struct $name; $($rest)*}
         }
 
         bitfield!{$(#[$attribute])* ($($vis)*) struct $name($t); $($rest)*}
+    };
+    ($(#[$attribute:meta])* ($($vis:tt)*) struct $name:ident($t:ty); no default BitRange; $($rest:tt)*) => {
+        $(#[$attribute])*
+        $($vis)* struct $name(pub $t);
+
+        impl $name {
+            bitfield_fields!{$t; $($rest)*}
+         }
     };
     ($(#[$attribute:meta])* ($($vis:tt)*) struct $name:ident($t:ty); $($rest:tt)*) => {
         bitfield_struct!($(#[$attribute])* $($vis)* struct $name($t));
@@ -500,7 +546,6 @@ macro_rules! bitfield {
          }
     };
 }
-
 
 #[doc(hidden)]
 pub use core::convert::Into;
