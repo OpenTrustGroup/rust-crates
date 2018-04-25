@@ -12,7 +12,7 @@
 
 [package]
 name = "structopt-derive"
-version = "0.2.4"
+version = "0.2.7"
 authors = ["Guillaume Pinot <texitoi@texitoi.eu>"]
 description = "Parse command line argument by defining a struct, derive crate."
 documentation = "https://docs.rs/structopt-derive"
@@ -24,12 +24,15 @@ repository = "https://github.com/TeXitoi/structopt"
 [lib]
 proc-macro = true
 [dependencies.proc-macro2]
-version = "0.2"
+version = "0.3"
 
 [dependencies.quote]
-version = "0.4"
+version = "0.5"
 
 [dependencies.syn]
-version = "0.12"
+version = "0.13"
+
+[features]
+nightly = ["proc-macro2/nightly"]
 [badges.travis-ci]
 repository = "TeXitoi/structopt"

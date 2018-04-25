@@ -6,6 +6,7 @@
 use core::result;
 
 use futures_core::{Future, IntoFuture, Stream};
+use futures_sink::Sink;
 
 // Primitive futures
 mod empty;
@@ -20,6 +21,7 @@ pub use self::loop_fn::{loop_fn, Loop, LoopFn};
 // combinators
 mod and_then;
 mod flatten;
+mod flatten_sink;
 mod flatten_stream;
 mod fuse;
 mod into_stream;
@@ -31,6 +33,7 @@ mod or_else;
 mod select;
 mod then;
 mod inspect;
+mod inspect_err;
 mod recover;
 
 // impl details
@@ -38,6 +41,7 @@ mod chain;
 
 pub use self::and_then::AndThen;
 pub use self::flatten::Flatten;
+pub use self::flatten_sink::FlattenSink;
 pub use self::flatten_stream::FlattenStream;
 pub use self::fuse::Fuse;
 pub use self::into_stream::IntoStream;
@@ -49,6 +53,7 @@ pub use self::or_else::OrElse;
 pub use self::select::Select;
 pub use self::then::Then;
 pub use self::inspect::Inspect;
+pub use self::inspect_err::InspectErr;
 pub use self::recover::Recover;
 
 pub use either::Either;
@@ -59,11 +64,13 @@ if_std! {
     mod select_all;
     mod select_ok;
     mod shared;
+    mod with_executor;
     pub use self::catch_unwind::CatchUnwind;
     pub use self::join_all::{join_all, JoinAll};
     pub use self::select_all::{SelectAll, SelectAllNext, select_all};
     pub use self::select_ok::{SelectOk, select_ok};
     pub use self::shared::{Shared, SharedItem, SharedError};
+    pub use self::with_executor::WithExecutor;
 }
 
 impl<T: ?Sized> FutureExt for T where T: Future {}
@@ -502,7 +509,39 @@ pub trait FutureExt: Future {
     /// assert_eq!(x, block_on(future).unwrap());
     /// # }
     /// ```
+    #[deprecated(note = "use `left_future` instead")]
     fn left<B>(self) -> Either<Self, B>
+        where B: Future<Item = Self::Item, Error = Self::Error>,
+              Self: Sized
+    {
+        Either::Left(self)
+    }
+
+    /// Wrap this future in an `Either` future, making it the left-hand variant
+    /// of that `Either`.
+    ///
+    /// This can be used in combination with the `right_future` method to write `if`
+    /// statements that evaluate to different futures in different branches.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # extern crate futures;
+    /// use futures::executor::block_on;
+    /// use futures::future::*;
+    ///
+    /// # fn main() {
+    /// let x = 6;
+    /// let future = if x < 10 {
+    ///     ok::<_, bool>(x).left_future()
+    /// } else {
+    ///     empty().right_future()
+    /// };
+    ///
+    /// assert_eq!(x, block_on(future).unwrap());
+    /// # }
+    /// ```
+    fn left_future<B>(self) -> Either<Self, B>
         where B: Future<Item = Self::Item, Error = Self::Error>,
               Self: Sized
     {
@@ -512,7 +551,7 @@ pub trait FutureExt: Future {
     /// Wrap this future in an `Either` future, making it the right-hand variant
     /// of that `Either`.
     ///
-    /// This can be used in combination with the `left` method to write `if`
+    /// This can be used in combination with the `left_future` method to write `if`
     /// statements that evaluate to different futures in different branches.
     ///
     /// # Examples
@@ -533,7 +572,39 @@ pub trait FutureExt: Future {
     /// assert_eq!(x, block_on(future).unwrap());
     /// # }
     /// ```
+    #[deprecated(note = "use `right_future` instead")]
     fn right<A>(self) -> Either<A, Self>
+        where A: Future<Item = Self::Item, Error = Self::Error>,
+              Self: Sized,
+    {
+        Either::Right(self)
+    }
+
+    /// Wrap this future in an `Either` future, making it the right-hand variant
+    /// of that `Either`.
+    ///
+    /// This can be used in combination with the `left_future` method to write `if`
+    /// statements that evaluate to different futures in different branches.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # extern crate futures;
+    /// use futures::executor::block_on;
+    /// use futures::future::*;
+    ///
+    /// # fn main() {
+    /// let x = 6;
+    /// let future = if x < 10 {
+    ///     ok::<_, bool>(x).left_future()
+    /// } else {
+    ///     empty().right_future()
+    /// };
+    ///
+    /// assert_eq!(x, block_on(future).unwrap());
+    /// # }
+    /// ```
+    fn right_future<A>(self) -> Either<A, Self>
         where A: Future<Item = Self::Item, Error = Self::Error>,
               Self: Sized,
     {
@@ -556,12 +627,14 @@ pub trait FutureExt: Future {
     ///
     /// # fn main() {
     /// let future = future::ok::<_, bool>(17);
-    /// let mut stream = future.into_stream().collect();
-    /// assert_eq!(Ok(vec![17]), block_on(stream));
+    /// let stream = future.into_stream();
+    /// let collected: Vec<_> = block_on(stream.collect()).unwrap();
+    /// assert_eq!(collected, vec![17]);
     ///
     /// let future = future::err::<bool, _>(19);
-    /// let mut stream = future.into_stream().collect();
-    /// assert_eq!(Err(19), block_on(stream));
+    /// let stream = future.into_stream();
+    /// let collected: Result<Vec<_>, _> = block_on(stream.collect());
+    /// assert_eq!(collected, Err(19));
     /// # }
     /// ```
     fn into_stream(self) -> IntoStream<Self>
@@ -627,6 +700,22 @@ pub trait FutureExt: Future {
     }
 
     /// Flatten the execution of this future when the successful result of this
+    /// future is a sink.
+    ///
+    /// This can be useful when sink initialization is deferred, and it is
+    /// convenient to work with that sink as if sink was available at the
+    /// call site.
+    ///
+    /// Note that this function consumes this future and returns a wrapped
+    /// version of it.
+    fn flatten_sink(self) -> FlattenSink<Self>
+        where <Self as Future>::Item: Sink<SinkError=Self::Error>,
+              Self: Sized
+    {
+        flatten_sink::new(self)
+    }
+
+    /// Flatten the execution of this future when the successful result of this
     /// future is a stream.
     ///
     /// This can be useful when stream initialization is deferred, and it is
@@ -651,7 +740,7 @@ pub trait FutureExt: Future {
     /// let future_of_a_stream = future::ok::<_, bool>(stream::iter_ok(stream_items));
     ///
     /// let stream = future_of_a_stream.flatten_stream();
-    /// let list = block_on(stream.collect()).unwrap();
+    /// let list: Vec<_> = block_on(stream.collect()).unwrap();
     /// assert_eq!(list, vec![17, 18, 19]);
     /// # }
     /// ```
@@ -688,7 +777,7 @@ pub trait FutureExt: Future {
     ///
     /// When using futures, you'll often chain several of them together.
     /// While working on such code, you might want to check out what's happening at
-    /// various parts in the pipeline. To do that, insert a call to inspect().
+    /// various parts in the pipeline. To do that, insert a call to `inspect`.
     ///
     /// # Examples
     ///
@@ -710,6 +799,34 @@ pub trait FutureExt: Future {
               Self: Sized,
     {
         assert_future::<Self::Item, Self::Error, _>(inspect::new(self, f))
+    }
+
+    /// Do something with the error of a future, passing it on.
+    ///
+    /// When using futures, you'll often chain several of them together.
+    /// While working on such code, you might want to check out what's happening
+    /// to the errors at various parts in the pipeline. To do that, insert a
+    /// call to `inspect_err`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # extern crate futures;
+    /// use futures::prelude::*;
+    /// use futures::future;
+    /// use futures::executor::block_on;
+    ///
+    /// # fn main() {
+    /// let future = future::err::<u32, u32>(1);
+    /// let new_future = future.inspect_err(|&x| println!("about to error: {}", x));
+    /// assert_eq!(block_on(new_future), Err(1));
+    /// # }
+    /// ```
+    fn inspect_err<F>(self, f: F) -> InspectErr<Self, F>
+        where F: FnOnce(&Self::Error) -> (),
+              Self: Sized,
+    {
+        assert_future::<Self::Item, Self::Error, _>(inspect_err::new(self, f))
     }
 
     /// Catches unwinding panics while polling the future.
@@ -741,7 +858,7 @@ pub trait FutureExt: Future {
     /// let mut future = future::ok::<i32, u32>(2);
     /// assert!(block_on(future.catch_unwind()).is_ok());
     ///
-    /// let mut future = future::lazy(|| -> FutureResult<i32, u32> {
+    /// let mut future = future::lazy(|_| -> FutureResult<i32, u32> {
     ///     panic!();
     ///     future::ok::<i32, u32>(2)
     /// });
@@ -842,6 +959,33 @@ pub trait FutureExt: Future {
               F: FnOnce(Self::Error) -> Self::Item
     {
         recover::new(self, f)
+    }
+
+    /// Assigns the provided `Executor` to be used when spawning tasks
+    /// from within the future.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # extern crate futures;
+    /// # extern crate futures_executor;
+    /// use futures::prelude::*;
+    /// use futures::future;
+    /// use futures_executor::{block_on, spawn, ThreadPool};
+    ///
+    /// # fn main() {
+    /// let pool = ThreadPool::new().expect("unable to create threadpool");
+    /// let future = future::ok::<(), _>(());
+    /// let spawn_future = spawn(future).with_executor(pool);
+    /// assert_eq!(block_on(spawn_future), Ok(()));
+    /// # }
+    /// ```
+    #[cfg(feature = "std")]
+    fn with_executor<E>(self, executor: E) -> WithExecutor<Self, E>
+        where Self: Sized,
+              E: ::futures_core::executor::Executor
+    {
+        with_executor::new(self, executor)
     }
 }
 

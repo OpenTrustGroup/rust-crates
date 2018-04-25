@@ -12,33 +12,36 @@
 
 [package]
 name = "futures-util"
-version = "0.2.0-alpha"
+version = "0.2.1"
 authors = ["Alex Crichton <alex@alexcrichton.com>"]
 description = "Common utilities and extension traits for the futures-rs library.\n"
-homepage = "https://github.com/alexcrichton/futures-rs"
+homepage = "https://github.com/rust-lang-nursery/futures-rs"
 documentation = "https://docs.rs/futures-core"
 license = "MIT/Apache-2.0"
-repository = "https://github.com/alexcrichton/futures-rs"
+repository = "https://github.com/rust-lang-nursery/futures-rs"
 [dependencies.either]
 version = "1.4"
 default-features = false
 
 [dependencies.futures-channel]
-version = "0.2.0-alpha"
+version = "0.2.1"
 default-features = false
 
 [dependencies.futures-core]
-version = "0.2.0-alpha"
+version = "0.2.1"
 default-features = false
 
 [dependencies.futures-io]
-version = "0.2.0-alpha"
+version = "0.2.1"
 default-features = false
 
 [dependencies.futures-sink]
-version = "0.2.0-alpha"
+version = "0.2.1"
 default-features = false
 
+[dev-dependencies]
+
 [features]
-default = ["std", "futures-core/either"]
+bench = []
+default = ["std", "futures-core/either", "futures-sink/either"]
 std = ["futures-core/std", "futures-io/std", "futures-sink/std", "either/use_std"]

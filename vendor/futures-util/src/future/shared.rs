@@ -99,7 +99,7 @@ impl<F> Shared<F> where F: Future {
 
     fn set_waiter(&mut self, cx: &mut task::Context) {
         let mut waiters = self.inner.notifier.waiters.lock().unwrap();
-        waiters.insert(self.waiter, cx.waker());
+        waiters.insert(self.waiter, cx.waker().clone());
     }
 
     unsafe fn clone_result(&self) -> Result<SharedItem<F::Item>, SharedError<F::Error>> {
@@ -234,8 +234,17 @@ impl Wake for Notifier {
     }
 }
 
-unsafe impl<F: Future> Sync for Inner<F> {}
-unsafe impl<F: Future> Send for Inner<F> {}
+unsafe impl<F> Sync for Inner<F> 
+    where F: Future + Send,
+          F::Item: Send + Sync,
+          F::Error: Send + Sync
+{}
+
+unsafe impl<F> Send for Inner<F>
+    where F: Future + Send,
+          F::Item: Send + Sync,
+          F::Error: Send + Sync
+{}
 
 impl<F> fmt::Debug for Inner<F>
     where F: Future + fmt::Debug,

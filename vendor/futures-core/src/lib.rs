@@ -2,7 +2,10 @@
 
 #![no_std]
 #![deny(missing_docs, missing_debug_implementations, warnings)]
-#![doc(html_root_url = "https://docs.rs/futures-core/0.2.0-alpha")]
+#![doc(html_root_url = "https://docs.rs/futures-core/0.2.1")]
+
+#![cfg_attr(feature = "nightly", feature(cfg_target_has_atomic))]
+#![cfg_attr(feature = "nightly", feature(pin))]
 
 #[macro_use]
 #[cfg(feature = "std")]
@@ -13,13 +16,6 @@ extern crate either;
 macro_rules! if_std {
     ($($i:item)*) => ($(
         #[cfg(feature = "std")]
-        $i
-    )*)
-}
-
-macro_rules! if_not_std {
-    ($($i:item)*) => ($(
-        #[cfg(not(feature = "std"))]
         $i
     )*)
 }
