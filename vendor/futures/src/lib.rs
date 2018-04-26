@@ -1,4 +1,4 @@
-//! Abstractions for asynchronous programming.
+//! Abstractions for asynchronous programming
 //!
 //! This crate provides a number of core abstractions for writing asynchronous code:
 //!
@@ -20,22 +20,14 @@
 //! completion, but *do not block* the thread running them.
 
 #![no_std]
-#![doc(html_root_url = "https://docs.rs/futures/0.2.1")]
+#![doc(html_root_url = "https://docs.rs/futures/0.2.0-alpha")]
 
-#![cfg_attr(feature = "nightly", feature(cfg_target_has_atomic))]
-#![cfg_attr(feature = "nightly", feature(use_extern_macros))]
-
-extern crate futures_async_runtime;
 extern crate futures_core;
 extern crate futures_channel;
 extern crate futures_executor;
 extern crate futures_io;
 extern crate futures_sink;
-extern crate futures_stable;
 extern crate futures_util;
-
-#[cfg(feature = "nightly")] extern crate futures_macro_async;
-#[cfg(feature = "nightly")] extern crate futures_macro_await;
 
 pub use futures_core::future::{Future, IntoFuture};
 pub use futures_util::future::FutureExt;
@@ -59,7 +51,7 @@ macro_rules! try_ready {
     })
 }
 
-/// A macro to create a `static` of type `LocalKey`.
+/// A macro to create a `static` of type `LocalKey`
 ///
 /// This macro is intentionally similar to the `thread_local!`, and creates a
 /// `static` which has a `get_mut` method to access the data on a task.
@@ -87,7 +79,7 @@ pub use futures_core::{Async, Poll, Never};
 
 #[cfg(feature = "std")]
 pub mod channel {
-    //! Cross-task communication.
+    //! Cross-task communciation.
     //!
     //! Like threads, concurrent tasks sometimes need to communicate with each
     //! other. This module contains two basic abstractions for doing so:
@@ -124,10 +116,10 @@ pub mod executor {
     //! ```
     //! use futures::executor::ThreadPool;
     //! # use futures::future::{Future, lazy};
-    //! # let my_app: Box<Future<Item = (), Error = ()>> = Box::new(lazy(|_| Ok(())));
+    //! # let my_app: Box<Future<Item = (), Error = ()>> = Box::new(lazy(|| Ok(())));
     //!
     //! // assumping `my_app: Future`
-    //! ThreadPool::new().expect("Failed to create threadpool").run(my_app);
+    //! ThreadPool::new().run(my_app);
     //! ```
     //!
     //! The call to [`run`](::executor::ThreadPool::run) will block the current
@@ -161,17 +153,14 @@ pub mod executor {
     //!
     //! There is also a convenience function,
     //! [`block_on`](::executor::block_on), for simply running a future to
-    //! completion on the current thread, while routing any spawned tasks
-    //! to a global thread pool.
+    //! completion on the current thread. However, any tasks spawned by the
+    //! future will *also* be run on the current thread (via `LocalPool`), and
+    //! will be dropped when the primary future completes.
     // TODO: add docs (or link to apr) for implementing an executor
 
     pub use futures_executor::{
-        BlockingStream,
-        Enter, EnterError,
-        LocalExecutor, LocalPool,
-        Spawn, SpawnWithHandle,
-        ThreadPool, ThreadPoolBuilder, JoinHandle,
-        block_on, block_on_stream, enter, spawn, spawn_with_handle
+        Enter, EnterError, LocalExecutor, LocalPool, Spawn, SpawnWithHandle, ThreadPool,
+        ThreadPoolBuilder, block_on, enter, spawn, spawn_with_handle
     };
     pub use futures_core::executor::{SpawnError, Executor};
 }
@@ -192,7 +181,7 @@ pub mod future {
     //! immediate defined value.
 
     pub use futures_core::future::{
-        FutureOption, FutureResult, Future, IntoFuture, err, ok, result
+        FutureOption, FutureResult, Future, FutureFrom, IntoFuture, err, ok, result
     };
     pub use futures_util::future::{
         AndThen, Empty, Flatten, FlattenStream, ErrInto, Fuse,
@@ -268,15 +257,6 @@ pub mod prelude {
     #[cfg(feature = "std")]
     pub use futures_core::executor::Executor;
 
-    #[cfg(feature = "nightly")]
-    pub use futures_stable::{
-        StableFuture,
-        StableStream
-    };
-
-    #[cfg(all(feature = "nightly", feature = "std"))]
-    pub use futures_stable::StableExecutor;
-
     pub use futures_sink::Sink;
 
     #[cfg(feature = "std")]
@@ -296,21 +276,6 @@ pub mod prelude {
         AsyncReadExt,
         AsyncWriteExt,
     };
-
-    #[cfg(feature = "nightly")]
-    pub use futures_macro_async::{
-        async,
-        async_stream,
-        async_block,
-        async_stream_block,
-    };
-
-    #[cfg(feature = "nightly")]
-    pub use futures_macro_await::{
-        await,
-        stream_yield,
-        await_item
-    };
 }
 
 pub mod sink {
@@ -327,7 +292,7 @@ pub mod sink {
 
     pub use futures_util::sink::{
         Close, Fanout, Flush, Send, SendAll, SinkErrInto, SinkMapErr, With,
-        WithFlatMap, SinkExt,
+        WithFlatMap, SinkExt, close, flush,
     };
 
     #[cfg(feature = "std")]
@@ -342,7 +307,7 @@ pub mod stream {
     //! - The [`Stream` trait](::Stream), for objects that can asynchronously
     //! produce a sequence of values.
     //!
-    //! - The [`StreamExt`](::StreamExt) trait, which provides adapters
+    //! - The [`StreamExt`](::future::StreamExt) trait, which provides adapters
     //! for chaining and composing streams.
     //!
     //! - Top-level stream contructors like [`iter_ok`](::stream::iter_ok) which
@@ -362,7 +327,7 @@ pub mod stream {
 
     #[cfg(feature = "std")]
     pub use futures_util::stream::{
-        futures_unordered, select_all, BufferUnordered, Buffered, CatchUnwind, Chunks, Collect,
+        futures_unordered, BufferUnordered, Buffered, CatchUnwind, Chunks, Collect,
         FuturesUnordered, FuturesOrdered, ReuniteError, SelectAll, SplitSink, SplitStream,
         futures_ordered,
     };
@@ -389,109 +354,9 @@ pub mod task {
     //! executors or dealing with synchronization issues around task wakeup.
 
     pub use futures_core::task::{
-        Context, LocalMap, Waker, UnsafeWake,
+        AtomicWaker, Context, LocalMap, Waker, UnsafeWake,
     };
-
-    #[cfg_attr(feature = "nightly", cfg(target_has_atomic = "ptr"))]
-    pub use futures_core::task::AtomicWaker;
 
     #[cfg(feature = "std")]
     pub use futures_core::task::{LocalKey, Wake};
-}
-
-#[cfg(feature = "nightly")]
-pub mod stable {
-    //! `async/await` futures which can be pinned to a particular location.
-    //!
-    //! This module contains:
-    //!
-    //! - The [`StableFuture`](::StableFuture) and [`StableStream`](::StableStream)
-    //! traits which allow for immovable, self-referential `Future`s and `Streams`.
-    //!
-    //! - The [`StableExecutor`](::StableExecutor) trait for `Executor`s which
-    //! take [`PinBox`](::std::boxed:PinBox)ed `Future`s.
-    //!
-    //! - A [`block_on_stable`](::block_on_stable) function for blocking on
-    //! `StableFuture`s.
-    //!
-    //! These immovable future types are most commonly used with the async/await
-    //! macros, which are included in the prelude. These macros can be used to
-    //! write asynchronous code in an ergonomic blocking style:
-    //!
-    //! ```rust
-    //! /// A simple async function which returns immediately once polled:
-    //! #[async]
-    //! fn foo() -> Result<i32, i32> {
-    //!     Ok(1)
-    //! }
-    //!
-    //! /// Async functions can `await!` the result of other async functions:
-    //! #[async]
-    //! fn bar() -> Result<i32, i32> {
-    //!     let foo_num = await!(foo())?;
-    //!     Ok(foo_num + 5)
-    //! }
-    //!
-    //! /// Async functions can also choose to return a `Box`ed `Future` type.
-    //! /// To opt into `Send`able futures, use `#[async(boxed, send)]`.
-    //! #[async(boxed)]
-    //! fn boxed(x: i32) -> Result<i32, i32> {
-    //!     Ok(
-    //!         await!(foo())? + await!(bar()) + x
-    //!     )
-    //! }
-    //!
-    //! /// Async expressions can also be written in `async_block!`s:
-    //! fn async_block() -> impl StableFuture<Item = i32, Error = i32> {
-    //!     println!("Runs before the future is returned");
-    //!     async_block! { 
-    //!         println!("Runs the first time the future is polled");
-    //!         Ok(5)
-    //!     }
-    //! }
-    //!
-    //! /// The futures that result from async functions can be pinned and used
-    //! /// with other `Future` combinators:
-    //! #[async]
-    //! fn join_two_futures() -> Result<(i32, i32), i32> {
-    //!     let joined = foo().pin().join(bar().pin());
-    //!     await!(joined)
-    //! }
-    //!
-    //! /// Streams can also be written in this style using the
-    //! /// `#[async_stream(item = ItemType)]` macro. The `stream_yield!`
-    //! /// macro is used to yield elements, and the `async_stream_block!`
-    //! /// macro can be used to write async streams inside other functions:
-    //! #[async_stream(boxed, send, item = u64)]
-    //! fn stream_boxed() -> Result<(), i32> {
-    //!     let foo_result = await!(foo())?;
-    //!     stream_yield!(foo_result as u64);
-    //!     stream_yield!(22);
-    //!     Ok(())
-    //! }
-    //!
-    //! /// Finally #[async] can be used on `for` loops to loop over the results
-    //! /// of a stream:
-    //! #[async]
-    //! fn async_for() -> Result<(), i32> {
-    //!     #[async]
-    //!     for i in stream_boxed() {
-    //!         println!("yielded {}", i);
-    //!     }
-    //!     Ok(())
-    //! }
-    //! ```
-
-    pub use futures_stable::{StableFuture, StableStream};
-
-    #[cfg(feature = "std")]
-    pub use futures_stable::{StableExecutor, block_on_stable};
-}
-
-#[cfg(feature = "nightly")]
-#[doc(hidden)]
-pub mod __rt {
-    #[cfg(feature = "std")]
-    pub extern crate std;
-    pub use futures_async_runtime::*;
 }

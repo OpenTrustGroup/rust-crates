@@ -6,9 +6,8 @@
 // option. This file may not be copied, modified, or distributed
 // except according to those terms.
 
-use std::cell::RefCell;
 use std::fmt::Display;
-use std::thread;
+use std::cell::RefCell;
 
 #[derive(Default)]
 pub struct Ctxt {
@@ -49,7 +48,7 @@ impl Ctxt {
 
 impl Drop for Ctxt {
     fn drop(&mut self) {
-        if !thread::panicking() && self.errors.borrow().is_some() {
+        if self.errors.borrow().is_some() {
             panic!("forgot to check for errors");
         }
     }

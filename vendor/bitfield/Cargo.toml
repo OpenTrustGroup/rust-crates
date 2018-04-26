@@ -12,7 +12,7 @@
 
 [package]
 name = "bitfield"
-version = "0.12.2"
+version = "0.12.1"
 authors = ["Loïc Damien <loic.damien@dzamlo.ch>"]
 description = "This crate provides macros to generate bitfield-like struct."
 documentation = "https://docs.rs/bitfield"

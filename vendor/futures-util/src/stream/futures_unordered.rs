@@ -62,6 +62,7 @@ unsafe impl<T: Sync> Sync for FuturesUnordered<T> {}
 // future is notified, it will only insert itself into the linked list if it
 // isn't currently inserted.
 
+#[allow(missing_debug_implementations)]
 struct Inner<T> {
     // The task using `FuturesUnordered`.
     parent: AtomicWaker,
@@ -210,7 +211,7 @@ impl<T> FuturesUnordered<T> {
 
     /// Insert a new node into the internal linked list.
     fn link(&mut self, node: Arc<Node<T>>) -> *const Node<T> {
-        let ptr = Arc::into_raw(node);
+        let ptr = arc2ptr(node);
         unsafe {
             *(*ptr).next_all.get() = self.head_all;
             if !self.head_all.is_null() {
@@ -226,7 +227,7 @@ impl<T> FuturesUnordered<T> {
     /// Remove the node from the linked list tracking all nodes currently
     /// managed by `FuturesUnordered`.
     unsafe fn unlink(&mut self, node: *const Node<T>) -> Arc<Node<T>> {
-        let node = Arc::from_raw(node);
+        let node = ptr2arc(node);
         let next = *node.next_all.get();
         let prev = *node.prev_all.get();
         *node.next_all.get() = ptr::null_mut();
@@ -286,7 +287,7 @@ impl<T> Stream for FuturesUnordered<T>
                     // `release_node` for more information, but we're basically
                     // just taking ownership of our reference count here.
                     None => {
-                        let node = Arc::from_raw(node);
+                        let node = ptr2arc(node);
                         assert!((*node.next_all.get()).is_null());
                         assert!((*node.prev_all.get()).is_null());
                         continue
@@ -517,7 +518,7 @@ impl<T> Drop for Inner<T> {
                 match self.dequeue() {
                     Dequeue::Empty => break,
                     Dequeue::Inconsistent => abort("inconsistent in drop"),
-                    Dequeue::Data(ptr) => drop(Arc::from_raw(ptr)),
+                    Dequeue::Data(ptr) => drop(ptr2arc(ptr)),
                 }
             }
         }
@@ -533,12 +534,11 @@ impl<'a, T> Clone for NodeToHandle<'a, T> {
     }
 }
 
-#[doc(hidden)]
 impl<'a, T> From<NodeToHandle<'a, T>> for Waker {
     fn from(handle: NodeToHandle<'a, T>) -> Waker {
         unsafe {
             let ptr = handle.0.clone();
-            let ptr = mem::transmute::<Arc<Node<T>>, *const ArcNode<T>>(ptr);
+            let ptr = mem::transmute::<Arc<Node<T>>, *mut ArcNode<T>>(ptr);
             Waker::new(hide_lt(ptr))
         }
     }
@@ -573,8 +573,8 @@ unsafe impl<T> UnsafeWake for ArcNode<T> {
     }
 }
 
-unsafe fn hide_lt<T>(p: *const ArcNode<T>) -> *const UnsafeWake {
-    mem::transmute(p as *const UnsafeWake)
+unsafe fn hide_lt<T>(p: *mut ArcNode<T>) -> *mut UnsafeWake {
+    mem::transmute(p as *mut UnsafeWake)
 }
 
 impl<T> Node<T> {
@@ -622,6 +622,20 @@ impl<T> Drop for Node<T> {
             }
         }
     }
+}
+
+fn arc2ptr<T>(ptr: Arc<T>) -> *const T {
+    let addr = &*ptr as *const T;
+    mem::forget(ptr);
+    addr
+}
+
+unsafe fn ptr2arc<T>(ptr: *const T) -> Arc<T> {
+    let anchor = mem::transmute::<usize, Arc<T>>(0x10);
+    let addr = &*anchor as *const T;
+    mem::forget(anchor);
+    let offset = addr as isize - 0x10;
+    mem::transmute::<isize, Arc<T>>(ptr as isize - offset)
 }
 
 fn abort(s: &str) -> ! {

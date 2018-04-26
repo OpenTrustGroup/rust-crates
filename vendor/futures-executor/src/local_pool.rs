@@ -8,11 +8,9 @@ use futures_core::task::{Context, Waker, LocalMap};
 use futures_core::executor::{Executor, SpawnError};
 use futures_core::never::Never;
 use futures_util::stream::FuturesUnordered;
-use futures_util::stream::StreamExt;
 
 use thread::ThreadNotify;
 use enter;
-use ThreadPool;
 
 struct Task {
     fut: Box<Future<Item = (), Error = Never>>,
@@ -37,7 +35,6 @@ pub struct LocalPool {
 
 /// A handle to a [`LocalPool`](LocalPool) that implements
 /// [`Executor`](::futures_core::executor::Executor).
-#[derive(Clone)]
 pub struct LocalExecutor {
     incoming: Weak<Incoming>,
 }
@@ -105,7 +102,7 @@ impl LocalPool {
         run_executor(|waker| self.poll_pool(waker, exec))
     }
 
-    /// Runs all the tasks in the pool until the given future completes.
+    /// Runs all the tasks in the pull until the given future completes.
     ///
     /// The given executor, `exec`, is used as the default executor for any
     /// *newly*-spawned tasks. You can route these additional tasks back into
@@ -188,58 +185,26 @@ impl LocalPool {
     }
 }
 
-lazy_static! {
-    static ref GLOBAL_POOL: ThreadPool = ThreadPool::builder()
-        .name_prefix("block_on-")
-        .create()
-        .expect("Unable to create global thread-pool");
-}
-
 /// Run a future to completion on the current thread.
 ///
 /// This function will block the caller until the given future has completed.
-/// The default executor for the future is a global `ThreadPool`.
+/// Any tasks spawned onto the default executor will *also* be run on the
+/// current thread, **but they may not complete before the function
+/// returns**. Instead, once the starting future has completed, these other
+/// tasks are simply dropped.
 ///
 /// Use a [`LocalPool`](LocalPool) if you need finer-grained control over
 /// spawned tasks.
 pub fn block_on<F: Future>(f: F) -> Result<F::Item, F::Error> {
     let mut pool = LocalPool::new();
-    pool.run_until(f, &mut GLOBAL_POOL.clone())
-}
+    let mut exec = pool.executor();
 
-/// Turn a stream into a blocking iterator.
-///
-/// Whne `next` is called on the resulting `BlockingStream`, the caller
-/// will be blocked until the next element of the `Stream` becomes available.
-/// The default executor for the future is a global `ThreadPool`.
-pub fn block_on_stream<S: Stream>(s: S) -> BlockingStream<S> {
-    BlockingStream { stream: Some(s) }
-}
+    // run our main future to completion
+    let res = pool.run_until(f, &mut exec);
+    // run any remainingspawned tasks to completion
+    pool.run(&mut exec);
 
-/// An iterator which blocks on values from a stream until they become available.
-pub struct BlockingStream<S: Stream> { stream: Option<S> }
-
-impl<S: Stream> BlockingStream<S> {
-    /// Convert this `BlockingStream` into the inner `Stream` type.
-    pub fn into_inner(self) -> S {
-        self.stream.expect("BlockingStream shouldn't be empty")
-    }
-}
-
-impl<S: Stream> Iterator for BlockingStream<S> {
-    type Item = Result<S::Item, S::Error>;
-    fn next(&mut self) -> Option<Self::Item> {
-        let s = self.stream.take().expect("BlockingStream shouldn't be empty");
-        let (item, s) =
-            match LocalPool::new().run_until(s.next(), &mut GLOBAL_POOL.clone()) {
-                Ok((Some(item), s)) => (Some(Ok(item)), s),
-                Ok((None, s)) => (None, s),
-                Err((e, s)) => (Some(Err(e)), s),
-            };
-
-        self.stream = Some(s);
-        item
-    }
+    res
 }
 
 impl Executor for LocalExecutor {

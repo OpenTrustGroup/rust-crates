@@ -5,7 +5,7 @@
 
 #![no_std]
 #![deny(missing_docs, missing_debug_implementations)]
-#![doc(html_root_url = "https://docs.rs/futures-sink/0.2.1")]
+#![doc(html_root_url = "https://docs.rs/futures-sink/0.2.0-alpha")]
 
 #[cfg(feature = "std")]
 extern crate std;
@@ -23,48 +23,6 @@ macro_rules! if_std {
 
 use futures_core::{Poll, task};
 
-#[cfg(feature = "either")]
-extern crate either;
-#[cfg(feature = "either")]
-use either::Either;
-#[cfg(feature = "either")]
-impl<A, B> Sink for Either<A, B>
-    where A: Sink,
-          B: Sink<SinkItem=<A as Sink>::SinkItem,
-                  SinkError=<A as Sink>::SinkError>
-{
-    type SinkItem = <A as Sink>::SinkItem;
-    type SinkError = <A as Sink>::SinkError;
-
-    fn poll_ready(&mut self, cx: &mut task::Context) -> Poll<(), Self::SinkError> {
-        match *self {
-            Either::Left(ref mut x) => x.poll_ready(cx),
-            Either::Right(ref mut x) => x.poll_ready(cx),
-        }
-    }
-
-    fn start_send(&mut self, item: Self::SinkItem) -> Result<(), Self::SinkError> {
-        match *self {
-            Either::Left(ref mut x) => x.start_send(item),
-            Either::Right(ref mut x) => x.start_send(item),
-        }
-    }
-
-    fn poll_flush(&mut self, cx: &mut task::Context) -> Poll<(), Self::SinkError> {
-        match *self {
-            Either::Left(ref mut x) => x.poll_flush(cx),
-            Either::Right(ref mut x) => x.poll_flush(cx),
-        }
-    }
-
-    fn poll_close(&mut self, cx: &mut task::Context) -> Poll<(), Self::SinkError> {
-        match *self {
-            Either::Left(ref mut x) => x.poll_close(cx),
-            Either::Right(ref mut x) => x.poll_close(cx),
-        }
-    }
-}
-
 if_std! {
     mod channel_impls;
 
@@ -81,28 +39,6 @@ if_std! {
 
         fn start_send(&mut self, item: Self::SinkItem) -> Result<(), Self::SinkError> {
             self.push(item);
-            Ok(())
-        }
-
-        fn poll_flush(&mut self, _: &mut task::Context) -> Poll<(), Self::SinkError> {
-            Ok(Async::Ready(()))
-        }
-
-        fn poll_close(&mut self, _: &mut task::Context) -> Poll<(), Self::SinkError> {
-            Ok(Async::Ready(()))
-        }
-    }
-
-    impl<T> Sink for ::std::collections::VecDeque<T> {
-        type SinkItem = T;
-        type SinkError = Never;
-
-        fn poll_ready(&mut self, _: &mut task::Context) -> Poll<(), Self::SinkError> {
-            Ok(Async::Ready(()))
-        }
-
-        fn start_send(&mut self, item: Self::SinkItem) -> Result<(), Self::SinkError> {
-            self.push_back(item);
             Ok(())
         }
 
@@ -162,7 +98,12 @@ if_std! {
 /// required methods, and a host of default methods for working in a
 /// higher-level way. The `Sink::send_all` combinator is of particular
 /// importance: you can use it to send an entire stream to a sink, which is
-/// the simplest way to ultimately consume a stream.
+/// the simplest way to ultimately consume a sink.
+///
+/// You can find more information/tutorials about streams [online at
+/// https://tokio.rs][online]
+///
+/// [online]: https://tokio.rs/docs/getting-started/streams-and-sinks/
 pub trait Sink {
     /// The type of value that the sink accepts.
     type SinkItem;
@@ -197,7 +138,7 @@ pub trait Sink {
     /// send**.
     ///
     /// Implementations of `poll_ready` and `start_send` will usually involve
-    /// flushing behind the scenes in order to make room for new messages.
+    /// flushing behind the scenes in order to make room for new messages. 
     /// It is only necessary to call `poll_flush` if you need to guarantee that
     /// *all* of the items placed into the `Sink` have been sent.
     ///

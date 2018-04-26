@@ -25,34 +25,22 @@
 //!
 //! First, let's look at an example:
 //!
-//! ```should_panic
-//! #[macro_use]
-//! extern crate structopt;
-//!
+//! ```
+//! #[macro_use] extern crate structopt;
 //! use std::path::PathBuf;
-//! use structopt::StructOpt;
-//!
-//! #[derive(Debug, StructOpt)]
+//! #[derive(StructOpt)]
 //! #[structopt(name = "example", about = "An example of StructOpt usage.")]
 //! struct Opt {
-//!     /// Activate debug mode
-//!     #[structopt(short = "d", long = "debug")]
+//!     #[structopt(short = "d", long = "debug", help = "Activate debug mode")]
 //!     debug: bool,
-//!     /// Set speed
-//!     #[structopt(short = "s", long = "speed", default_value = "42")]
+//!     #[structopt(short = "s", long = "speed", help = "Set speed", default_value = "42")]
 //!     speed: f64,
-//!     /// Input file
-//!     #[structopt(parse(from_os_str))]
+//!     #[structopt(help = "Input file", parse(from_os_str))]
 //!     input: PathBuf,
-//!     /// Output file, stdout if not present
-//!     #[structopt(parse(from_os_str))]
+//!     #[structopt(help = "Output file, stdout if not present", parse(from_os_str))]
 //!     output: Option<PathBuf>,
 //! }
-//!
-//! fn main() {
-//!     let opt = Opt::from_args();
-//!     println!("{:?}", opt);
-//! }
+//! # fn main() {}
 //! ```
 //!
 //! So `derive(StructOpt)` tells Rust to generate a command line parser,
@@ -295,40 +283,6 @@
 //!     Quux
 //! }
 //! ```
-//!
-//! ## Flattening
-//!
-//! It can sometimes be useful to group related arguments in a substruct,
-//! while keeping the command-line interface flat. In these cases you can mark
-//! a field as `flatten` and give it another type that derives `StructOpt`:
-//!
-//! ```
-//! # #[macro_use] extern crate structopt;
-//! # use structopt::StructOpt;
-//! # fn main() {}
-//! #[derive(StructOpt)]
-//! struct Cmdline {
-//!     #[structopt(short = "v", help = "switch on verbosity")]
-//!     verbose: bool,
-//!     #[structopt(flatten)]
-//!     daemon_opts: DaemonOpts,
-//! }
-//!
-//! #[derive(StructOpt)]
-//! struct DaemonOpts {
-//!     #[structopt(short = "u", help = "daemon user")]
-//!     user: String,
-//!     #[structopt(short = "g", help = "daemon group")]
-//!     group: String,
-//! }
-//! ```
-//!
-//! In this example, the derived `Cmdline` parser will support the options `-v`,
-//! `-u` and `-g`.
-//!
-//! This feature also makes it possible to define a `StructOpt` struct in a
-//! library, parse the corresponding arguments in the main argument parser, and
-//! pass off this struct to a handler provided by that library.
 //!
 //! ## Custom string parsers
 //!

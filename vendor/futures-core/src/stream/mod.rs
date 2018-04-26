@@ -71,9 +71,6 @@ impl<'a, S: ?Sized + Stream> Stream for &'a mut S {
 }
 
 if_std! {
-    use Async;
-    use never::Never;
-
     impl<S: ?Sized + Stream> Stream for ::std::boxed::Box<S> {
         type Item = S::Item;
         type Error = S::Error;
@@ -83,31 +80,12 @@ if_std! {
         }
     }
 
-    #[cfg(feature = "nightly")]
-    impl<S: ?Sized + Stream> Stream for ::std::boxed::PinBox<S> {
-        type Item = S::Item;
-        type Error = S::Error;
-
-        fn poll_next(&mut self, cx: &mut task::Context) -> Poll<Option<Self::Item>, Self::Error> {
-            unsafe { ::core::mem::Pin::get_mut(&mut self.as_pin()).poll_next(cx) }
-        }
-    }
-
     impl<S: Stream> Stream for ::std::panic::AssertUnwindSafe<S> {
         type Item = S::Item;
         type Error = S::Error;
 
         fn poll_next(&mut self, cx: &mut task::Context) -> Poll<Option<S::Item>, S::Error> {
             self.0.poll_next(cx)
-        }
-    }
-
-    impl<T> Stream for ::std::collections::VecDeque<T> {
-        type Item = T;
-        type Error = Never;
-
-        fn poll_next(&mut self, _cx: &mut task::Context) -> Poll<Option<Self::Item>, Self::Error> {
-            Ok(Async::Ready(self.pop_front()))
         }
     }
 }

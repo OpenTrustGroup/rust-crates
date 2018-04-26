@@ -608,7 +608,7 @@ impl<T> Sender<T> {
     fn park(&mut self, cx: Option<&mut task::Context>) {
         // TODO: clean up internal state if the task::current will fail
 
-        let task = cx.map(|cx| cx.waker().clone());
+        let task = cx.map(|cx| cx.waker());
 
         {
             let mut sender = self.sender_task.lock().unwrap();
@@ -680,7 +680,7 @@ impl<T> Sender<T> {
             //
             // Update the task in case the `Sender` has been moved to another
             // task
-            task.task = cx.map(|cx| cx.waker().clone());
+            task.task = cx.map(|cx| cx.waker());
 
             Async::Pending
         } else {
@@ -832,9 +832,7 @@ impl<T> Receiver<T> {
     /// no longer empty.
     pub fn try_next(&mut self) -> Result<Option<T>, TryRecvError> {
         match self.next_message() {
-            Async::Ready(msg) => {
-                Ok(msg)
-            },
+            Async::Ready(msg) => Ok(msg),
             Async::Pending => Err(TryRecvError { _inner: () }),
         }
     }
@@ -844,13 +842,6 @@ impl<T> Receiver<T> {
         loop {
             match unsafe { self.inner.message_queue.pop() } {
                 PopResult::Data(msg) => {
-                    // If there are any parked task handles in the parked queue, pop
-                    // one and unpark it.
-                    self.unpark_one();
-
-                    // Decrement number of messages
-                    self.dec_num_messages();
-
                     return Async::Ready(msg);
                 }
                 PopResult::Empty => {
@@ -914,7 +905,7 @@ impl<T> Receiver<T> {
             return TryPark::NotEmpty;
         }
 
-        recv_task.task = Some(cx.waker().clone());
+        recv_task.task = Some(cx.waker());
         TryPark::Parked
     }
 
@@ -968,6 +959,14 @@ impl<T> Stream for Receiver<T> {
                     }
                 }
             };
+
+            // If there are any parked task handles in the parked queue, pop
+            // one and unpark it.
+            self.unpark_one();
+
+            // Decrement number of messages
+            self.dec_num_messages();
+
             // Return the message
             return Ok(Async::Ready(msg));
         }

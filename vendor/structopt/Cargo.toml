@@ -12,7 +12,7 @@
 
 [package]
 name = "structopt"
-version = "0.2.7"
+version = "0.2.4"
 authors = ["Guillaume Pinot <texitoi@texitoi.eu>"]
 description = "Parse command line argument by defining a struct."
 documentation = "https://docs.rs/structopt"
@@ -26,10 +26,9 @@ version = "2.20"
 default-features = false
 
 [dependencies.structopt-derive]
-version = "0.2.7"
+version = "0.2.4"
 
 [features]
 default = ["clap/default"]
-nightly = ["structopt-derive/nightly"]
 [badges.travis-ci]
 repository = "TeXitoi/structopt"
