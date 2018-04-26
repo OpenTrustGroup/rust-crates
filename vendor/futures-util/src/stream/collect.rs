@@ -10,36 +10,36 @@ use futures_core::task;
 /// This future is created by the `Stream::collect` method.
 #[derive(Debug)]
 #[must_use = "streams do nothing unless polled"]
-pub struct Collect<S, C> where S: Stream {
+pub struct Collect<S> where S: Stream {
     stream: S,
-    items: C,
+    items: Vec<S::Item>,
 }
 
-pub fn new<S, C>(s: S) -> Collect<S, C>
-    where S: Stream, C: Default
+pub fn new<S>(s: S) -> Collect<S>
+    where S: Stream,
 {
     Collect {
         stream: s,
-        items: Default::default(),
+        items: Vec::new(),
     }
 }
 
-impl<S: Stream, C: Default> Collect<S, C> {
-    fn finish(&mut self) -> C {
-        mem::replace(&mut self.items, Default::default())
+impl<S: Stream> Collect<S> {
+    fn finish(&mut self) -> Vec<S::Item> {
+        mem::replace(&mut self.items, Vec::new())
     }
 }
 
-impl<S, C> Future for Collect<S, C>
-    where S: Stream, C: Default + Extend<S:: Item>
+impl<S> Future for Collect<S>
+    where S: Stream,
 {
-    type Item = C;
+    type Item = Vec<S::Item>;
     type Error = S::Error;
 
-    fn poll(&mut self, cx: &mut task::Context) -> Poll<C, S::Error> {
+    fn poll(&mut self, cx: &mut task::Context) -> Poll<Vec<S::Item>, S::Error> {
         loop {
             match self.stream.poll_next(cx) {
-                Ok(Async::Ready(Some(e))) => self.items.extend(Some(e)),
+                Ok(Async::Ready(Some(e))) => self.items.push(e),
                 Ok(Async::Ready(None)) => return Ok(Async::Ready(self.finish())),
                 Ok(Async::Pending) => return Ok(Async::Pending),
                 Err(e) => {

@@ -56,11 +56,13 @@ bitfield! {
     signed_eight_bits_unaligned, set_signed_eight_bits_unaligned: 8, 1;
 }
 
+
 impl FooBar {
     bitfield_fields!{
         // Boolean field don't need a type
         foo7, _: 1;
     }
+
 
     bitfield_fields!{
         // If all fields have a type, we don't need to specify a default type
@@ -224,7 +226,6 @@ fn test_array_field2() {
 
 #[allow(unknown_lints)]
 #[allow(identity_op)]
-#[allow(erasing_op)]
 #[test]
 fn test_setter_only_array() {
     let mut fb = FooBar(0);
@@ -472,6 +473,7 @@ fn test_arraybitfield() {
     assert_eq!(127, ab.signed_foo3());
     assert_eq!(0x0F, ab.signed_foo4());
 
+
     ab.set_foo2(0);
     ab.set_foo3(0xFF);
     assert_eq!([0xFE, 0x01, 0], ab.0);
@@ -483,6 +485,7 @@ fn test_arraybitfield() {
     assert_eq!(-2, ab.signed_foo2());
     assert_eq!(-1, ab.signed_foo3());
     assert_eq!(0x1F, ab.signed_foo4());
+
 
     ab.set_foo3(0);
     ab.set_foo4(0xFFFF);
@@ -527,6 +530,7 @@ fn test_arraybitfield() {
     ab.set_signed_foo4(-1);
     assert_eq!([0xF0, 0xFF, 0x0F], ab.0);
 }
+
 
 #[test]
 fn test_arraybitfield2() {
@@ -794,6 +798,7 @@ mod test_types {
         fn set_bit_range(&mut self, _msb: usize, _lsb: usize, _value: AtomicUsize) {}
     }
 
+
     impl BitRange<Vec<AtomicUsize>> for Foo {
         fn bit_range(&self, _msb: usize, _lsb: usize) -> Vec<AtomicUsize> {
             vec![AtomicUsize::new(0)]
@@ -801,12 +806,14 @@ mod test_types {
         fn set_bit_range(&mut self, _msb: usize, _lsb: usize, _value: Vec<AtomicUsize>) {}
     }
 
+
     impl<'a> BitRange<&'a str> for Foo {
         fn bit_range(&self, _msb: usize, _lsb: usize) -> &'a str {
             ""
         }
         fn set_bit_range(&mut self, _msb: usize, _lsb: usize, _value: &'a str) {}
     }
+
 
     #[test]
     fn test_field_type() {
@@ -831,93 +838,5 @@ mod test_types {
         let _: &str = test.field18();
         let _: &'static str = test.field19();
         let _: &'static str = test.field20();
-    }
-}
-
-#[allow(dead_code)]
-mod test_no_default_bitrange {
-    use bitfield::BitRange;
-    use std::fmt::Debug;
-    use std::fmt::Error;
-    use std::fmt::Formatter;
-    bitfield!{
-      #[derive(Eq, PartialEq)]
-      pub struct BitField1(u16);
-      no default BitRange;
-      impl Debug;
-      u8;
-      field1, set_field1: 10, 0;
-      pub field2, _ : 12, 3;
-      field3, set_field3: 2;
-    }
-
-    impl BitRange<u8> for BitField1 {
-        fn bit_range(&self, msb: usize, lsb: usize) -> u8 {
-            (msb + lsb) as u8
-        }
-        fn set_bit_range(&mut self, msb: usize, lsb: usize, value: u8) {
-            self.0 = msb as u16 + lsb as u16 + u16::from(value)
-        }
-    }
-
-    #[allow(unknown_lints)]
-    #[allow(identity_op)]
-    #[test]
-    fn custom_bitrange_implementation_is_used() {
-        let mut bf = BitField1(0);
-        assert_eq!(bf.field1(), 10 + 0);
-        assert_eq!(bf.field2(), 12 + 3);
-        assert_eq!(bf.field3(), true);
-        bf.set_field1(42);
-        assert_eq!(bf, BitField1(10 + 0 + 42));
-    }
-
-    bitfield!{
-      pub struct BitField2(u16);
-      no default BitRange;
-      u8;
-      field1, set_field1: 10, 0;
-      pub field2, _ : 12, 3;
-      field3, set_field3: 0;
-    }
-
-    impl BitRange<u8> for BitField2 {
-        fn bit_range(&self, _msb: usize, _lsb: usize) -> u8 {
-            unimplemented!()
-        }
-        fn set_bit_range(&mut self, _msb: usize, _lsb: usize, _value: u8) {
-            unimplemented!()
-        }
-    }
-
-    // Make sure Debug wasn't implemented by implementing it.
-    impl Debug for BitField2 {
-        fn fmt(&self, _: &mut Formatter) -> Result<(), Error> {
-            unimplemented!()
-        }
-    }
-
-    // Check that we can put `impl Debug` before `no default BitRange`
-    bitfield! {
-      pub struct BitField3(u16);
-      impl Debug;
-      no default BitRange;
-      u8;
-      field1, set_field1: 10, 0;
-      pub field2, _ : 12, 3;
-      field3, set_field3: 0;
-    }
-
-    impl BitRange<u8> for BitField3 {
-        fn bit_range(&self, _msb: usize, _lsb: usize) -> u8 {
-            0
-        }
-        fn set_bit_range(&mut self, _msb: usize, _lsb: usize, _value: u8) {}
-    }
-
-    #[test]
-    fn test_debug_is_implemented_with_no_default_bitrange() {
-        format!("{:?}", BitField1(0));
-        format!("{:?}", BitField3(0));
     }
 }

@@ -61,14 +61,15 @@
 extern crate rayon;
 
 use std::env;
-use std::ffi::{OsStr, OsString};
+use std::ffi::{OsString, OsStr};
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::path::{PathBuf, Path};
+use std::process::{Command, Stdio, Child};
+use std::io::{self, BufReader, BufRead, Read, Write};
 use std::thread::{self, JoinHandle};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+
 
 // These modules are all glue to support reading the MSVC version from
 // the registry and from COM interfaces
@@ -241,7 +242,8 @@ impl ToolFamily {
     fn nvcc_debug_flag(&self) -> &'static str {
         match *self {
             ToolFamily::Msvc => unimplemented!(),
-            ToolFamily::Gnu | ToolFamily::Clang => "-G",
+            ToolFamily::Gnu |
+            ToolFamily::Clang => "-G",
         }
     }
 
@@ -250,7 +252,8 @@ impl ToolFamily {
     fn nvcc_redirect_flag(&self) -> &'static str {
         match *self {
             ToolFamily::Msvc => unimplemented!(),
-            ToolFamily::Gnu | ToolFamily::Clang => "-Xcompiler",
+            ToolFamily::Gnu |
+            ToolFamily::Clang => "-Xcompiler",
         }
     }
 }
@@ -267,7 +270,10 @@ struct Object {
 impl Object {
     /// Create a new source file -> object file pair.
     fn new(src: PathBuf, dst: PathBuf) -> Object {
-        Object { src: src, dst: dst }
+        Object {
+            src: src,
+            dst: dst,
+        }
     }
 }
 
@@ -340,8 +346,10 @@ impl Build {
     ///     .compile("foo");
     /// ```
     pub fn define<'a, V: Into<Option<&'a str>>>(&mut self, var: &str, val: V) -> &mut Build {
-        self.definitions
-            .push((var.to_string(), val.into().map(|s| s.to_string())));
+        self.definitions.push((
+            var.to_string(),
+            val.into().map(|s| s.to_string()),
+        ));
         self
     }
 
@@ -397,9 +405,10 @@ impl Build {
     /// `known_flag_support` field. If `is_flag_supported(flag)`
     /// is called again, the result will be read from the hash table.
     pub fn is_flag_supported(&self, flag: &str) -> Result<bool, Error> {
-        let mut known_status = self.known_flag_support_status.lock().unwrap();
-        if let Some(is_supported) = known_status.get(flag).cloned() {
-            return Ok(is_supported);
+        let known_status = self.known_flag_support_status.lock().ok()
+            .and_then(|flag_status| flag_status.get(flag).cloned());
+        if let Some(is_supported) = known_status {
+            return Ok(is_supported)
         }
 
         let out_dir = self.get_out_dir()?;
@@ -417,7 +426,8 @@ impl Build {
         let compiler = cfg.try_get_compiler()?;
         let mut cmd = compiler.to_command();
         let is_arm = target.contains("aarch64") || target.contains("arm");
-        command_add_output_file(&mut cmd, &obj, target.contains("msvc"), false, is_arm);
+        command_add_output_file(&mut cmd, &obj, target.contains("msvc"), false,
+                                is_arm);
 
         // We need to explicitly tell msvc not to link and create an exe
         // in the root directory of the crate
@@ -430,7 +440,9 @@ impl Build {
         let output = cmd.output()?;
         let is_supported = output.stderr.is_empty();
 
-        known_status.insert(flag.to_owned(), is_supported);
+        if let Ok(mut flag_status) = self.known_flag_support_status.lock() {
+            flag_status.insert(flag.to_owned(), is_supported);
+        }
         Ok(is_supported)
     }
 
@@ -582,8 +594,6 @@ impl Build {
     /// The default value of this property depends on the current target: On
     /// OS X `Some("c++")` is used, when compiling for a Visual Studio based
     /// target `None` is used and for other targets `Some("stdc++")` is used.
-    /// If the `CXXSTDLIB` environment variable is set, its value will
-    /// override the default value.
     ///
     /// A value of `None` indicates that no automatic linking should happen,
     /// otherwise cargo will link against the specified library.
@@ -786,8 +796,9 @@ impl Build {
         A: AsRef<OsStr>,
         B: AsRef<OsStr>,
     {
-        self.env
-            .push((a.as_ref().to_owned(), b.as_ref().to_owned()));
+        self.env.push(
+            (a.as_ref().to_owned(), b.as_ref().to_owned()),
+        );
         self
     }
 
@@ -928,7 +939,9 @@ impl Build {
                 compiler
                     .path
                     .file_name()
-                    .ok_or_else(|| Error::new(ErrorKind::IOError, "Failed to get compiler path."))?
+                    .ok_or_else(|| {
+                        Error::new(ErrorKind::IOError, "Failed to get compiler path.")
+                    })?
                     .to_string_lossy()
                     .into_owned(),
             )
@@ -966,7 +979,9 @@ impl Build {
         let name = compiler
             .path
             .file_name()
-            .ok_or_else(|| Error::new(ErrorKind::IOError, "Failed to get compiler path."))?
+            .ok_or_else(|| {
+                Error::new(ErrorKind::IOError, "Failed to get compiler path.")
+            })?
             .to_string_lossy()
             .into_owned();
 
@@ -1051,8 +1066,8 @@ impl Build {
                 cmd.args.push(crt_flag.into());
 
                 match &opt_level[..] {
-                    // Msvc uses /O1 to enable all optimizations that minimize code size.
-                    "z" | "s" | "1" => cmd.args.push("/O1".into()),
+                    "z" | "s" => cmd.args.push("/Os".into()),
+                    "1" => cmd.args.push("/O1".into()),
                     // -O3 is a valid value for gcc and clang compilers, but not msvc. Cap to /O2.
                     "2" | "3" => cmd.args.push("/O2".into()),
                     _ => {}
@@ -1067,10 +1082,8 @@ impl Build {
                     cmd.args.push(format!("-O{}", opt_level).into());
                 }
 
-                if !target.contains("-ios") {
-                    cmd.push_cc_arg("-ffunction-sections".into());
-                    cmd.push_cc_arg("-fdata-sections".into());
-                }
+                cmd.push_cc_arg("-ffunction-sections".into());
+                cmd.push_cc_arg("-fdata-sections".into());
                 if self.pic.unwrap_or(!target.contains("windows-gnu")) {
                     cmd.push_cc_arg("-fPIC".into());
                 }
@@ -1108,11 +1121,8 @@ impl Build {
                     cmd.args.push("-m64".into());
                 }
 
-                if self.static_flag.is_none() {
-                    let features = env::var("CARGO_CFG_TARGET_FEATURE").unwrap_or(String::new());
-                    if features.contains("crt-static") {
-                        cmd.args.push("-static".into());
-                    }
+                if self.static_flag.is_none() && target.contains("musl") {
+                    cmd.args.push("-static".into());
                 }
 
                 // armv7 targets get to use armv7 instructions
@@ -1214,13 +1224,14 @@ impl Build {
         if self.cpp {
             match (self.cpp_set_stdlib.as_ref(), cmd.family) {
                 (None, _) => {}
-                (Some(stdlib), ToolFamily::Gnu) | (Some(stdlib), ToolFamily::Clang) => {
+                (Some(stdlib), ToolFamily::Gnu) |
+                (Some(stdlib), ToolFamily::Clang) => {
                     cmd.push_cc_arg(format!("-stdlib=lib{}", stdlib).into());
                 }
                 _ => {
                     println!(
                         "cargo:warning=cpp_set_stdlib is specified, but the {:?} compiler \
-                         does not support this option, ignored",
+                              does not support this option, ignored",
                         cmd.family
                     );
                 }
@@ -1312,8 +1323,13 @@ impl Build {
         if target.contains("msvc") {
             let mut cmd = match self.archiver {
                 Some(ref s) => self.cmd(s),
-                None => windows_registry::find(&target, "lib.exe")
-                    .unwrap_or_else(|| self.cmd("lib.exe")),
+                None => {
+                    windows_registry::find(&target, "lib.exe").unwrap_or_else(
+                        || {
+                            self.cmd("lib.exe")
+                        },
+                    )
+                }
             };
 
             let mut out = OsString::from("/OUT:");
@@ -1322,13 +1338,10 @@ impl Build {
 
             // Similar to https://github.com/rust-lang/rust/pull/47507
             // and https://github.com/rust-lang/rust/pull/48548
-            let estimated_command_line_len = objects
-                .iter()
-                .chain(&self.objects)
-                .map(|a| a.as_os_str().len())
-                .sum::<usize>();
+            let estimated_command_line_len =
+                objects.iter().chain(&self.objects).map(|a| a.as_os_str().len()).sum::<usize>();
             if estimated_command_line_len > 1024 * 6 {
-                let mut args = String::from("\u{FEFF}"); // BOM
+                let mut args = String::from("\u{FEFF}");  // BOM
                 for arg in objects.iter().chain(&self.objects) {
                     args.push('"');
                     for c in arg.to_str().unwrap().chars() {
@@ -1349,10 +1362,7 @@ impl Build {
 
                 let mut args_file = OsString::from(dst);
                 args_file.push(".args");
-                fs::File::create(&args_file)
-                    .unwrap()
-                    .write_all(&utf16le)
-                    .unwrap();
+                fs::File::create(&args_file).unwrap().write_all(&utf16le).unwrap();
 
                 let mut args_file_arg = OsString::from("@");
                 args_file_arg.push(args_file);
@@ -1452,18 +1462,6 @@ impl Build {
 
         cmd.args.push("-isysroot".into());
         cmd.args.push(sdk_path.trim().into());
-        cmd.args.push("-fembed-bitcode".into());
-        /*
-         * TODO we probably ultimatedly want the -fembed-bitcode-marker flag
-         * but can't have it now because of an issue in LLVM:
-         * https://github.com/alexcrichton/cc-rs/issues/301
-         * https://github.com/rust-lang/rust/pull/48896#comment-372192660
-         */
-        /*
-        if self.get_opt_level()? == "0" {
-            cmd.args.push("-fembed-bitcode-marker".into());
-        }
-        */
 
         Ok(())
     }
@@ -1489,44 +1487,37 @@ impl Build {
         };
 
         // On Solaris, c++/cc unlikely to exist or be correct.
-        let default = if host.contains("solaris") {
-            gnu
-        } else {
-            traditional
-        };
+        let default = if host.contains("solaris") { gnu } else { traditional };
 
-        let tool_opt: Option<Tool> = self.env_tool(env)
-            .map(|(tool, cc, args)| {
-                // chop off leading/trailing whitespace to work around
-                // semi-buggy build scripts which are shared in
-                // makefiles/configure scripts (where spaces are far more
-                // lenient)
-                let mut t = Tool::new(PathBuf::from(tool.trim()));
-                if let Some(cc) = cc {
-                    t.cc_wrapper_path = Some(PathBuf::from(cc));
-                }
-                for arg in args {
-                    t.cc_wrapper_args.push(arg.into());
-                }
-                t
-            })
-            .or_else(|| {
-                if target.contains("emscripten") {
-                    let tool = if self.cpp { "em++" } else { "emcc" };
-                    // Windows uses bat file so we have to be a bit more specific
-                    if cfg!(windows) {
-                        let mut t = Tool::new(PathBuf::from("cmd"));
-                        t.args.push("/c".into());
-                        t.args.push(format!("{}.bat", tool).into());
-                        Some(t)
-                    } else {
-                        Some(Tool::new(PathBuf::from(tool)))
+        let tool_opt: Option<Tool> =
+            self.env_tool(env)
+                .map(|(tool, cc, args)| {
+                    let mut t = Tool::new(PathBuf::from(tool));
+                    if let Some(cc) = cc {
+                        t.cc_wrapper_path = Some(PathBuf::from(cc));
                     }
-                } else {
-                    None
-                }
-            })
-            .or_else(|| windows_registry::find_tool(&target, "cl.exe"));
+                    for arg in args {
+                        t.cc_wrapper_args.push(arg.into());
+                    }
+                    t
+                })
+                .or_else(|| {
+                    if target.contains("emscripten") {
+                        let tool = if self.cpp { "em++" } else { "emcc" };
+                        // Windows uses bat file so we have to be a bit more specific
+                        if cfg!(windows) {
+                            let mut t = Tool::new(PathBuf::from("cmd"));
+                            t.args.push("/c".into());
+                            t.args.push(format!("{}.bat", tool).into());
+                            Some(t)
+                        } else {
+                            Some(Tool::new(PathBuf::from(tool)))
+                        }
+                    } else {
+                        None
+                    }
+                })
+                .or_else(|| windows_registry::find_tool(&target, "cl.exe"));
 
         let tool = match tool_opt {
             Some(t) => t,
@@ -1600,18 +1591,14 @@ impl Build {
         };
 
         let tool = if self.cuda {
-            assert!(
-                tool.args.is_empty(),
-                "CUDA compilation currently assumes empty pre-existing args"
-            );
+            assert!(tool.args.is_empty(),
+                "CUDA compilation currently assumes empty pre-existing args");
             let nvcc = match self.get_var("NVCC") {
                 Err(_) => "nvcc".into(),
                 Ok(nvcc) => nvcc,
             };
             let mut nvcc_tool = Tool::with_features(PathBuf::from(nvcc), self.cuda);
-            nvcc_tool
-                .args
-                .push(format!("-ccbin={}", tool.path.display()).into());
+            nvcc_tool.args.push(format!("-ccbin={}", tool.path.display()).into());
             nvcc_tool
         } else {
             tool
@@ -1634,7 +1621,10 @@ impl Build {
             Some(res) => Ok(res),
             None => Err(Error::new(
                 ErrorKind::EnvVarNotFound,
-                &format!("Could not find environment variable {}.", var_base),
+                &format!(
+                    "Could not find environment variable {}.",
+                    var_base
+                ),
             )),
         }
     }
@@ -1648,68 +1638,21 @@ impl Build {
             .collect()
     }
 
+
     /// Returns compiler path, optional modifier name from whitelist, and arguments vec
     fn env_tool(&self, name: &str) -> Option<(String, Option<String>, Vec<String>)> {
-        let tool = match self.get_var(name) {
-            Ok(tool) => tool,
-            Err(_) => return None,
-        };
+        self.get_var(name).ok().map(|tool| {
+            let whitelist = ["ccache", "distcc", "sccache"];
 
-        // If this is an exact path on the filesystem we don't want to do any
-        // interpretation at all, just pass it on through. This'll hopefully get
-        // us to support spaces-in-paths.
-        if Path::new(&tool).exists() {
-            return Some((tool, None, Vec::new()));
-        }
+            for t in whitelist.iter() {
+                if tool.starts_with(t) && tool[t.len()..].starts_with(' ')  {
+                    let args = tool.split_whitespace().collect::<Vec<_>>();
 
-        // Ok now we want to handle a couple of scenarios. We'll assume from
-        // here on out that spaces are splitting separate arguments. Two major
-        // features we want to support are:
-        //
-        //      CC='sccache cc'
-        //
-        // aka using `sccache` or any other wrapper/caching-like-thing for
-        // compilations. We want to know what the actual compiler is still,
-        // though, because our `Tool` API support introspection of it to see
-        // what compiler is in use.
-        //
-        // additionally we want to support
-        //
-        //      CC='cc -flag'
-        //
-        // where the CC env var is used to also pass default flags to the C
-        // compiler.
-        //
-        // It's true that everything here is a bit of a pain, but apparently if
-        // you're not literally make or bash then you get a lot of bug reports.
-        let known_wrappers = ["ccache", "distcc", "sccache", "icecc"];
-
-        let mut parts = tool.split_whitespace();
-        let maybe_wrapper = match parts.next() {
-            Some(s) => s,
-            None => return None,
-        };
-
-        let file_stem = Path::new(maybe_wrapper)
-            .file_stem()
-            .unwrap()
-            .to_str()
-            .unwrap();
-        if known_wrappers.contains(&file_stem) {
-            if let Some(compiler) = parts.next() {
-                return Some((
-                    compiler.to_string(),
-                    Some(maybe_wrapper.to_string()),
-                    parts.map(|s| s.to_string()).collect(),
-                ));
+                    return (args[1].to_string(), Some(t.to_string()), args[2..].iter().map(|s| s.to_string()).collect());
+                }
             }
-        }
-
-        Some((
-            maybe_wrapper.to_string(),
-            None,
-            parts.map(|s| s.to_string()).collect(),
-        ))
+            (tool, None, Vec::new())
+        })
     }
 
     /// Returns the default C++ standard library for the current target: `libc++`
@@ -1718,25 +1661,17 @@ impl Build {
         match self.cpp_link_stdlib.clone() {
             Some(s) => Ok(s),
             None => {
-                if let Ok(stdlib) = self.get_var("CXXSTDLIB") {
-                    if stdlib.is_empty() {
-                        Ok(None)
-                    } else {
-                        Ok(Some(stdlib))
-                    }
+                let target = self.get_target()?;
+                if target.contains("msvc") {
+                    Ok(None)
+                } else if target.contains("apple") {
+                    Ok(Some("c++".to_string()))
+                } else if target.contains("freebsd") {
+                    Ok(Some("c++".to_string()))
+                } else if target.contains("openbsd") {
+                    Ok(Some("c++".to_string()))
                 } else {
-                    let target = self.get_target()?;
-                    if target.contains("msvc") {
-                        Ok(None)
-                    } else if target.contains("apple") {
-                        Ok(Some("c++".to_string()))
-                    } else if target.contains("freebsd") {
-                        Ok(Some("c++".to_string()))
-                    } else if target.contains("openbsd") {
-                        Ok(Some("c++".to_string()))
-                    } else {
-                        Ok(Some("stdc++".to_string()))
-                    }
+                    Ok(Some("stdc++".to_string()))
                 }
             }
         }
@@ -1818,7 +1753,10 @@ impl Build {
             Some(s) => Ok(s),
             None => Err(Error::new(
                 ErrorKind::EnvVarNotFound,
-                &format!("Environment variable {} not defined.", v.to_string()),
+                &format!(
+                    "Environment variable {} not defined.",
+                    v.to_string()
+                ),
             )),
         }
     }
@@ -1846,9 +1784,8 @@ impl Tool {
         let family = if let Some(fname) = path.file_name().and_then(|p| p.to_str()) {
             if fname.contains("clang") {
                 ToolFamily::Clang
-            } else if fname.contains("cl") && !fname.contains("cloudabi")
-                && !fname.contains("uclibc")
-            {
+            } else if fname.contains("cl") && !fname.contains("cloudabi") &&
+                      !fname.contains("uclibc") {
                 ToolFamily::Msvc
             } else {
                 ToolFamily::Gnu
@@ -1891,8 +1828,8 @@ impl Tool {
                 cmd.arg(&self.path);
                 cmd.args(&self.cc_wrapper_args);
                 cmd
-            }
-            None => Command::new(&self.path),
+            },
+            None => Command::new(&self.path)
         };
         cmd.args(&self.args);
         for &(ref k, ref v) in self.env.iter() {
@@ -1938,8 +1875,10 @@ impl Tool {
                     cc_env.push(arg);
                 }
                 cc_env
+            },
+            None => {
+                OsString::from("")
             }
-            None => OsString::from(""),
         }
     }
 
@@ -1982,7 +1921,8 @@ fn run(cmd: &mut Command, program: &str) -> Result<(), Error> {
                 ErrorKind::ToolExecError,
                 &format!(
                     "Failed to wait on spawned child process, command {:?} with args {:?}.",
-                    cmd, program
+                    cmd,
+                    program
                 ),
             ))
         }
@@ -1997,7 +1937,9 @@ fn run(cmd: &mut Command, program: &str) -> Result<(), Error> {
             ErrorKind::ToolExecError,
             &format!(
                 "Command {:?} with args {:?} did not execute successfully (status code {}).",
-                cmd, program, status
+                cmd,
+                program,
+                status
             ),
         ))
     }
@@ -2020,7 +1962,8 @@ fn run_output(cmd: &mut Command, program: &str) -> Result<Vec<u8>, Error> {
                 ErrorKind::ToolExecError,
                 &format!(
                     "Failed to wait on spawned child process, command {:?} with args {:?}.",
-                    cmd, program
+                    cmd,
+                    program
                 ),
             ))
         }
@@ -2035,7 +1978,9 @@ fn run_output(cmd: &mut Command, program: &str) -> Result<Vec<u8>, Error> {
             ErrorKind::ToolExecError,
             &format!(
                 "Command {:?} with args {:?} did not execute successfully (status code {}).",
-                cmd, program, status
+                cmd,
+                program,
+                status
             ),
         ))
     }
@@ -2051,30 +1996,39 @@ fn spawn(cmd: &mut Command, program: &str) -> Result<(Child, JoinHandle<()>), Er
     match cmd.stderr(Stdio::piped()).spawn() {
         Ok(mut child) => {
             let stderr = BufReader::new(child.stderr.take().unwrap());
-            let print = thread::spawn(move || {
-                for line in stderr.split(b'\n').filter_map(|l| l.ok()) {
-                    print!("cargo:warning=");
-                    std::io::stdout().write_all(&line).unwrap();
-                    println!("");
-                }
+            let print = thread::spawn(move || for line in stderr.split(b'\n').filter_map(
+                |l| l.ok(),
+            )
+            {
+                print!("cargo:warning=");
+                std::io::stdout().write_all(&line).unwrap();
+                println!("");
             });
             Ok((child, print))
         }
         Err(ref e) if e.kind() == io::ErrorKind::NotFound => {
             let extra = if cfg!(windows) {
                 " (see https://github.com/alexcrichton/cc-rs#compile-time-requirements \
-                 for help)"
+                   for help)"
             } else {
                 ""
             };
             Err(Error::new(
                 ErrorKind::ToolNotFound,
-                &format!("Failed to find tool. Is `{}` installed?{}", program, extra),
+                &format!(
+                    "Failed to find tool. Is `{}` installed?{}",
+                    program,
+                    extra
+                ),
             ))
         }
         Err(_) => Err(Error::new(
             ErrorKind::ToolExecError,
-            &format!("Command {:?} with args {:?} failed to start.", cmd, program),
+            &format!(
+                "Command {:?} with args {:?} failed to start.",
+                cmd,
+                program
+            ),
         )),
     }
 }
@@ -2082,6 +2036,7 @@ fn spawn(cmd: &mut Command, program: &str) -> Result<(Child, JoinHandle<()>), Er
 fn fail(s: &str) -> ! {
     panic!("\n\nInternal error occurred: {}\n\n", s)
 }
+
 
 fn command_add_output_file(cmd: &mut Command, dst: &Path, msvc: bool, is_asm: bool, is_arm: bool) {
     if msvc && is_asm && is_arm {

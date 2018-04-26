@@ -78,26 +78,23 @@ pub use self::recover::Recover;
 
 if_std! {
     use std;
-    use std::iter::Extend;
 
     mod buffered;
     mod buffer_unordered;
     mod catch_unwind;
     mod chunks;
     mod collect;
-    mod for_each_concurrent;
     mod select_all;
     mod split;
-    mod futures_unordered;
+    pub mod futures_unordered;
     mod futures_ordered;
     pub use self::buffered::Buffered;
     pub use self::buffer_unordered::BufferUnordered;
     pub use self::catch_unwind::CatchUnwind;
     pub use self::chunks::Chunks;
     pub use self::collect::Collect;
-    pub use self::select_all::{select_all, SelectAll};
+    pub use self::select_all::SelectAll;
     pub use self::split::{SplitStream, SplitSink, ReuniteError};
-    pub use self::for_each_concurrent::ForEachConcurrent;
     pub use self::futures_unordered::{futures_unordered, FuturesUnordered};
     pub use self::futures_ordered::{futures_ordered, FuturesOrdered};
 }
@@ -116,7 +113,7 @@ pub trait StreamExt: Stream {
     ///
     /// The returned future can be used to compose streams and futures together by
     /// placing everything into the "world of futures".
-    fn next(self) -> StreamFuture<Self>
+    fn into_future(self) -> StreamFuture<Self>
         where Self: Sized
     {
         future::new(self)
@@ -422,7 +419,7 @@ pub trait StreamExt: Stream {
     /// # }
     /// ```
     #[cfg(feature = "std")]
-    fn collect<C: Default + Extend<Self::Item>>(self) -> Collect<Self, C>
+    fn collect(self) -> Collect<Self>
         where Self: Sized
     {
         collect::new(self)
@@ -586,10 +583,10 @@ pub trait StreamExt: Stream {
     /// to successfully, producing a future. That future will then be executed
     /// to completion before moving on to the next item.
     ///
-    /// The returned value is a `Future` where the `Item` type is the completed
-    /// stream, and errors are otherwise threaded through. Any error on the
-    /// stream or in the provided future will cause iteration to be halted
-    /// immediately and the future will resolve to that error.
+    /// The returned value is a `Future` where the `Item` type is `()` and
+    /// errors are otherwise threaded through. Any error on the stream or in the
+    /// closure will cause iteration to be halted immediately and the future
+    /// will resolve to that error.
     ///
     /// To process each item in the stream and produce another stream instead
     /// of a single future, use `and_then` instead.
@@ -599,30 +596,6 @@ pub trait StreamExt: Stream {
               Self: Sized
     {
         for_each::new(self, f)
-    }
-
-    /// Runs this stream to completion, executing the provided closure for each
-    /// element on the stream. This is similar to `for_each` but may begin
-    /// processing an element while previous elements are still being processed.
-    ///
-    /// When this stream successfully resolves to an item, the closure will be
-    /// called to produce a future. That future will then be added to
-    /// the set of futures to resolve.
-    ///
-    /// The returned value is a `Future` where the `Item` type is the completed
-    /// stream, and errors are otherwise threaded through. Any error on the
-    /// stream or in the provided future will cause iteration to be halted
-    /// immediately and the future will resolve to that error.
-    ///
-    /// To process each item in the stream and produce another stream instead
-    /// of a single future, use `and_then` instead.
-    #[cfg(feature = "std")]
-    fn for_each_concurrent<U, F>(self, f: F) -> ForEachConcurrent<Self, U, F>
-        where F: FnMut(Self::Item) -> U,
-              U: IntoFuture<Item=(), Error = Self::Error>,
-              Self: Sized
-    {
-        for_each_concurrent::new(self, f)
     }
 
     /// Map this stream's error to a different type using the `Into` trait.
@@ -759,7 +732,7 @@ pub trait StreamExt: Stream {
     /// // collect all the results
     /// let stream = stream_panicking.catch_unwind().then(|r| Ok::<_, ()>(r));
     ///
-    /// let results: Vec<_> = block_on(stream.collect()).unwrap();
+    /// let results = block_on(stream.collect()).unwrap();
     /// match results[0] {
     ///     Ok(Ok(10)) => {}
     ///     _ => panic!("unexpected result!"),
@@ -848,7 +821,7 @@ pub trait StreamExt: Stream {
     /// let stream = stream1.chain(stream2)
     ///     .then(|result| Ok::<_, ()>(result));
     ///
-    /// let result: Vec<_> = block_on(stream.collect()).unwrap();
+    /// let result = block_on(stream.collect()).unwrap();
     /// assert_eq!(result, vec![
     ///     Ok(10),
     ///     Err(false),
@@ -906,6 +879,9 @@ pub trait StreamExt: Stream {
     /// This combinator will attempt to pull items from both streams. Each
     /// stream will be polled in a round-robin fashion, and whenever a stream is
     /// ready to yield an item that item is yielded.
+    ///
+    /// The `select` function is similar to `merge` except that it requires both
+    /// streams to have the same item and error types.
     ///
     /// Error are passed through from either stream.
     fn select<S>(self, other: S) -> Select<Self, S>
@@ -988,12 +964,12 @@ pub trait StreamExt: Stream {
         recover::new(self, f)
     }
 
+
     /// Wrap this stream in an `Either` stream, making it the left-hand variant
     /// of that `Either`.
     ///
     /// This can be used in combination with the `right` method to write `if`
     /// statements that evaluate to different streams in different branches.
-    #[deprecated(note = "use `left_stream` instead")]
     fn left<B>(self) -> Either<Self, B>
         where B: Stream<Item = Self::Item, Error = Self::Error>,
               Self: Sized
@@ -1006,35 +982,33 @@ pub trait StreamExt: Stream {
     ///
     /// This can be used in combination with the `left` method to write `if`
     /// statements that evaluate to different streams in different branches.
-    #[deprecated(note = "use `right_stream` instead")]
     fn right<B>(self) -> Either<B, Self>
         where B: Stream<Item = Self::Item, Error = Self::Error>,
               Self: Sized
     {
         Either::Right(self)
     }
+}
 
-    /// Wrap this stream in an `Either` stream, making it the left-hand variant
-    /// of that `Either`.
-    ///
-    /// This can be used in combination with the `right_stream` method to write `if`
-    /// statements that evaluate to different streams in different branches.
-    fn left_stream<B>(self) -> Either<Self, B>
-        where B: Stream<Item = Self::Item, Error = Self::Error>,
-              Self: Sized
-    {
-        Either::Left(self)
+/// Convert a list of streams into a `Stream` of results from the streams.
+///
+/// This essentially takes a list of streams (e.g. a vector, an iterator, etc.)
+/// and bundles them together into a single stream.
+/// The stream will yield items as they become available on the underlying
+/// streams internally, in the order they become available.
+///
+/// Note that the returned set can also be used to dynamically push more
+/// futures into the set as they become available.
+#[cfg(feature = "use_std")]
+pub fn select_all<I>(streams: I) -> SelectAll<I::Item>
+    where I: IntoIterator,
+          I::Item: Stream
+{
+    let mut set = SelectAll::new();
+
+    for stream in streams {
+        set.push(stream);
     }
 
-    /// Wrap this stream in an `Either` stream, making it the right-hand variant
-    /// of that `Either`.
-    ///
-    /// This can be used in combination with the `left_stream` method to write `if`
-    /// statements that evaluate to different streams in different branches.
-    fn right_stream<B>(self) -> Either<B, Self>
-        where B: Stream<Item = Self::Item, Error = Self::Error>,
-              Self: Sized
-    {
-        Either::Right(self)
-    }
+    return set
 }

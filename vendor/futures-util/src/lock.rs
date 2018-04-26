@@ -1,5 +1,4 @@
 //! Futures-powered synchronization primitives.
-#![allow(unused)]
 
 use std::any::Any;
 use std::boxed::Box;
@@ -96,8 +95,7 @@ impl<T> BiLock<T> {
                 }
             }
 
-            // type ascription for safety's sake!
-            let me: Box<Waker> = Box::new(cx.waker().clone());
+            let me = Box::new(cx.waker());
             let me = Box::into_raw(me) as usize;
 
             match self.inner.state.compare_exchange(1, me, SeqCst, SeqCst) {

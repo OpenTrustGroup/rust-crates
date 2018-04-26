@@ -5,12 +5,8 @@
 #![deny(missing_docs, missing_debug_implementations, warnings)]
 #![doc(html_root_url = "https://docs.rs/futures/0.1")]
 
-#[cfg(test)]
-extern crate futures_channel;
 #[macro_use]
 extern crate futures_core;
-#[cfg(test)]
-extern crate futures_executor;
 extern crate futures_io;
 extern crate futures_sink;
 extern crate either;
@@ -50,10 +46,8 @@ macro_rules! delegate_sink {
     }
 }
 
-#[cfg(all(feature = "std", any(test, feature = "bench")))]
+#[cfg(feature = "std")]
 pub mod lock;
-#[cfg(all(feature = "std", not(any(test, feature = "bench"))))]
-mod lock;
 
 pub mod future;
 pub use future::FutureExt;

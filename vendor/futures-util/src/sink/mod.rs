@@ -5,7 +5,6 @@
 
 use futures_core::{Stream, IntoFuture};
 use futures_sink::Sink;
-use super::future::Either;
 
 mod close;
 mod fanout;
@@ -22,9 +21,9 @@ if_std! {
     pub use self::buffer::Buffer;
 }
 
-pub use self::close::Close;
+pub use self::close::{Close, close};
 pub use self::fanout::Fanout;
-pub use self::flush::Flush;
+pub use self::flush::{Flush, flush};
 pub use self::err_into::SinkErrInto;
 pub use self::map_err::SinkMapErr;
 pub use self::send::Send;
@@ -154,15 +153,6 @@ pub trait SinkExt: Sink {
         buffer::new(self, amt)
     }
 
-    /// Close the sink.
-    ///
-    /// The sink itself is returned after closeing is complete.
-    fn close(self) -> Close<Self>
-        where Self: Sized
-    {
-        close::new(self)
-    }
-
     /// Fanout items to multiple sinks.
     ///
     /// This adapter clones each incoming item and forwards it to both this as well as
@@ -173,17 +163,6 @@ pub trait SinkExt: Sink {
               S: Sink<SinkItem=Self::SinkItem, SinkError=Self::SinkError>
     {
         fanout::new(self, other)
-    }
-
-    /// Flush the sync, processing all pending items.
-    ///
-    /// The sink itself is returned after flushing is complete; this adapter is
-    /// intended to be used when you want to stop sending to the sink until
-    /// all current requests are processed.
-    fn flush(self) -> Flush<Self>
-        where Self: Sized
-    {
-        flush::new(self)
     }
 
     /// A future that completes after the given item has been fully processed
@@ -219,29 +198,5 @@ pub trait SinkExt: Sink {
               Self: Sized
     {
         send_all::new(self, stream)
-    }
-
-    /// Wrap this sink in an `Either` sink, making it the left-hand variant
-    /// of that `Either`.
-    ///
-    /// This can be used in combination with the `right_sink` method to write `if`
-    /// statements that evaluate to different streams in different branches.
-    fn left_sink<B>(self) -> Either<Self, B>
-        where B: Sink<SinkItem = Self::SinkItem, SinkError = Self::SinkError>,
-              Self: Sized
-    {
-        Either::Left(self)
-    }
-
-    /// Wrap this stream in an `Either` stream, making it the right-hand variant
-    /// of that `Either`.
-    ///
-    /// This can be used in combination with the `left_sink` method to write `if`
-    /// statements that evaluate to different streams in different branches.
-    fn right_sink<B>(self) -> Either<B, Self>
-        where B: Sink<SinkItem = Self::SinkItem, SinkError = Self::SinkError>,
-              Self: Sized
-    {
-        Either::Right(self)
     }
 }

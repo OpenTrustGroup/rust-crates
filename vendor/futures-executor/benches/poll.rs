@@ -44,7 +44,7 @@ fn task_init(b: &mut Bencher) {
                     return Ok(Async::Pending);
                 }
 
-                let t = cx.waker().clone();
+                let t = cx.waker();
                 t.wake();
                 self.task = Some(t);
 
