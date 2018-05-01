@@ -15,7 +15,7 @@
 //! Some docs have example code but a good place to look is the `syncat` example as well as the source code
 //! for the `easy` module in `easy.rs` as that shows how to plug the various parts together for common use cases.
 
-#![doc(html_root_url = "https://docs.rs/syntect/2.0.0")]
+#![doc(html_root_url = "https://docs.rs/syntect/2.0.1")]
 
 #[cfg(feature = "yaml-load")]
 extern crate yaml_rust;
@@ -31,10 +31,8 @@ extern crate plist;
 extern crate bincode;
 #[macro_use]
 extern crate bitflags;
-#[cfg(any(feature = "dump-load", feature = "dump-create"))]
+#[cfg(any(feature = "dump-load", feature = "dump-create", feature = "dump-load-rs", feature = "dump-create-rs"))]
 extern crate flate2;
-#[cfg(any(feature = "dump-load-rs", feature = "dump-create-rs"))]
-extern crate libflate;
 #[cfg(feature = "parsing")]
 extern crate fnv;
 extern crate serde;

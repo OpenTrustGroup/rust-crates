@@ -12,7 +12,7 @@
 
 [package]
 name = "bytes"
-version = "0.4.6"
+version = "0.4.7"
 authors = ["Carl Lerche <me@carllerche.com>"]
 exclude = [".gitignore", ".travis.yml", "deploy.sh", "bench/**/*", "test/**/*"]
 description = "Types and traits for working with bytes"

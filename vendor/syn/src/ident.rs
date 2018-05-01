@@ -117,10 +117,6 @@ impl Ident {
             panic!("ident is not allowed to be a lifetime; use syn::Lifetime");
         }
 
-        if s == "_" {
-            panic!("`_` is not a valid ident; use syn::token::Underscore");
-        }
-
         if s.bytes().all(|digit| digit >= b'0' && digit <= b'9') {
             panic!("ident cannot be a number, use syn::Index instead");
         }
@@ -243,10 +239,10 @@ impl Hash for Ident {
 #[cfg(feature = "parsing")]
 pub mod parsing {
     use super::*;
-    use synom::Synom;
     use buffer::Cursor;
     use parse_error;
     use synom::PResult;
+    use synom::Synom;
 
     impl Synom for Ident {
         fn parse(input: Cursor) -> PResult<Self> {
@@ -258,8 +254,9 @@ pub mod parsing {
                 return parse_error();
             }
             match term.as_str() {
+                "_"
                 // From https://doc.rust-lang.org/grammar.html#keywords
-                "abstract" | "alignof" | "as" | "become" | "box" | "break" | "const"
+                | "abstract" | "alignof" | "as" | "become" | "box" | "break" | "const"
                 | "continue" | "crate" | "do" | "else" | "enum" | "extern" | "false" | "final"
                 | "fn" | "for" | "if" | "impl" | "in" | "let" | "loop" | "macro" | "match"
                 | "mod" | "move" | "mut" | "offsetof" | "override" | "priv" | "proc" | "pub"
@@ -269,12 +266,7 @@ pub mod parsing {
                 _ => {}
             }
 
-            Ok((
-                Ident {
-                    term: term,
-                },
-                rest,
-            ))
+            Ok((Ident { term: term }, rest))
         }
 
         fn description() -> Option<&'static str> {

@@ -111,14 +111,15 @@ macro_rules! tokens {
             $($keyword:tt pub struct $keyword_name:ident #[$keyword_doc:meta])*
         }
     ) => (
-        $(token_punct! { #[$punct_doc] $punct pub struct $punct_name/$len })*
+        $(token_punct_def! { #[$punct_doc] $punct pub struct $punct_name/$len })*
+        $(token_punct_parser! { $punct pub struct $punct_name })*
         $(token_delimiter! { #[$delimiter_doc] $delimiter pub struct $delimiter_name })*
         $(token_keyword! { #[$keyword_doc] $keyword pub struct $keyword_name })*
     )
 }
 
-macro_rules! token_punct {
-    (#[$doc:meta] $s:tt pub struct $name:ident/$len:tt) => {
+macro_rules! token_punct_def {
+    (#[$doc:meta] $s:tt pub struct $name:ident / $len:tt) => {
         #[cfg_attr(feature = "clone-impls", derive(Copy, Clone))]
         #[$doc]
         ///
@@ -160,10 +161,22 @@ macro_rules! token_punct {
         #[cfg(feature = "extra-traits")]
         impl ::std::hash::Hash for $name {
             fn hash<H>(&self, _state: &mut H)
-                where H: ::std::hash::Hasher
-            {}
+            where
+                H: ::std::hash::Hasher,
+            {
+            }
         }
 
+        impl From<Span> for $name {
+            fn from(span: Span) -> Self {
+                $name([span; $len])
+            }
+        }
+    };
+}
+
+macro_rules! token_punct_parser {
+    ($s:tt pub struct $name:ident) => {
         #[cfg(feature = "printing")]
         impl ::quote::ToTokens for $name {
             fn to_tokens(&self, tokens: &mut ::quote::Tokens) {
@@ -181,13 +194,7 @@ macro_rules! token_punct {
                 Some(concat!("`", $s, "`"))
             }
         }
-
-        impl From<Span> for $name {
-            fn from(span: Span) -> Self {
-                $name([span; $len])
-            }
-        }
-    }
+    };
 }
 
 macro_rules! token_keyword {
@@ -227,8 +234,10 @@ macro_rules! token_keyword {
         #[cfg(feature = "extra-traits")]
         impl ::std::hash::Hash for $name {
             fn hash<H>(&self, _state: &mut H)
-                where H: ::std::hash::Hasher
-            {}
+            where
+                H: ::std::hash::Hasher,
+            {
+            }
         }
 
         #[cfg(feature = "printing")]
@@ -254,7 +263,7 @@ macro_rules! token_keyword {
                 $name(span)
             }
         }
-    }
+    };
 }
 
 macro_rules! token_delimiter {
@@ -289,23 +298,28 @@ macro_rules! token_delimiter {
         #[cfg(feature = "extra-traits")]
         impl ::std::hash::Hash for $name {
             fn hash<H>(&self, _state: &mut H)
-                where H: ::std::hash::Hasher
-            {}
+            where
+                H: ::std::hash::Hasher,
+            {
+            }
         }
 
         impl $name {
             #[cfg(feature = "printing")]
-            pub fn surround<F>(&self,
-                               tokens: &mut ::quote::Tokens,
-                               f: F)
-                where F: FnOnce(&mut ::quote::Tokens)
+            pub fn surround<F>(&self, tokens: &mut ::quote::Tokens, f: F)
+            where
+                F: FnOnce(&mut ::quote::Tokens),
             {
                 printing::delim($s, &self.0, tokens, f);
             }
 
             #[cfg(feature = "parsing")]
-            pub fn parse<F, R>(tokens: $crate::buffer::Cursor, f: F) -> $crate::synom::PResult<($name, R)>
-                where F: FnOnce($crate::buffer::Cursor) -> $crate::synom::PResult<R>
+            pub fn parse<F, R>(
+                tokens: $crate::buffer::Cursor,
+                f: F,
+            ) -> $crate::synom::PResult<($name, R)>
+            where
+                F: FnOnce($crate::buffer::Cursor) -> $crate::synom::PResult<R>,
             {
                 parsing::delim($s, tokens, $name, f)
             }
@@ -316,6 +330,33 @@ macro_rules! token_delimiter {
                 $name(span)
             }
         }
+    };
+}
+
+token_punct_def! {
+    /// `_`
+    "_" pub struct Underscore/1
+}
+
+#[cfg(feature = "printing")]
+impl ::quote::ToTokens for Underscore {
+    fn to_tokens(&self, tokens: &mut ::quote::Tokens) {
+        tokens.append(::proc_macro2::Term::new("_", self.0[0]));
+    }
+}
+
+#[cfg(feature = "parsing")]
+impl ::Synom for Underscore {
+    fn parse(input: ::buffer::Cursor) -> ::synom::PResult<Underscore> {
+        match input.term() {
+            Some((term, rest)) if term.as_str() == "_" => Ok((Underscore([term.span()]), rest)),
+            Some(_) => ::parse_error(),
+            None => parsing::punct("_", input, Underscore),
+        }
+    }
+
+    fn description() -> Option<&'static str> {
+        Some("`_`")
     }
 }
 
@@ -365,7 +406,6 @@ tokens! {
         "*"        pub struct Star/1       /// `*`
         "-"        pub struct Sub/1        /// `-`
         "-="       pub struct SubEq/2      /// `-=`
-        "_"        pub struct Underscore/1 /// `_`
     }
     delimiter: {
         "{"        pub struct Brace        /// `{...}`
@@ -428,6 +468,7 @@ tokens! {
 // Unfortunate duplication due to a rustdoc bug.
 // https://github.com/rust-lang/rust/issues/45939
 #[macro_export]
+#[cfg_attr(rustfmt, rustfmt_skip)]
 macro_rules! Token {
     (+)        => { $crate::token::Add };
     (+=)       => { $crate::token::AddEq };
@@ -527,6 +568,7 @@ macro_rules! Token {
 /// *This macro is available if Syn is built with the `"parsing"` feature.*
 #[cfg(feature = "parsing")]
 #[macro_export]
+#[cfg_attr(rustfmt, rustfmt_skip)]
 macro_rules! punct {
     ($i:expr, +)   => { call!($i, <$crate::token::Add as $crate::synom::Synom>::parse) };
     ($i:expr, +=)  => { call!($i, <$crate::token::AddEq as $crate::synom::Synom>::parse) };
@@ -584,6 +626,7 @@ macro_rules! punct {
 /// *This macro is available if Syn is built with the `"parsing"` feature.*
 #[cfg(feature = "parsing")]
 #[macro_export]
+#[cfg_attr(rustfmt, rustfmt_skip)]
 macro_rules! keyword {
     ($i:expr, as)       => { call!($i, <$crate::token::As as $crate::synom::Synom>::parse) };
     ($i:expr, auto)     => { call!($i, <$crate::token::Auto as $crate::synom::Synom>::parse) };
@@ -728,7 +771,7 @@ mod parsing {
 
 #[cfg(feature = "printing")]
 mod printing {
-    use proc_macro2::{Delimiter, Spacing, Span, Term, Op, Group};
+    use proc_macro2::{Delimiter, Group, Op, Spacing, Span, Term};
     use quote::Tokens;
 
     pub fn punct(s: &str, spans: &[Span], tokens: &mut Tokens) {
