@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//build/config/clang/clang.gni")
 import("//build/rust/rustc_artifact.gni") # for rustc_third_party_artifact
 import("//build/rust/rust_artifact.gni") # for rustc_prefix
 
@@ -27,6 +28,7 @@ action("build-third-party") {
   script = "//build/rust/compile_3p_crates.py"
 
   inputs = [ third_party_lock, third_party_toml ]
+  deps = [ "//garnet/public/sdk:zircon_sysroot_export" ]
 
   if (is_debug) {
     opt_level = "0"
@@ -64,7 +66,10 @@ action("build-third-party") {
     "--out-deps-data", rebase_path(out_deps_data),
     "--target", target_triple,
     "--cmake-dir", rebase_path("//buildtools/cmake/bin"),
+    "--shared-libs-root", rebase_path(
+      get_label_info("//default($shlib_toolchain)", "root_out_dir")),
     "--clang_prefix", rebase_path(clang_prefix, "", root_out_dir),
+    "--sysroot", rebase_path("$root_out_dir/sdks/zircon_sysroot/sysroot"),
   ]
 
   outputs = [ out_deps_data ]
