@@ -5,7 +5,7 @@
 import("//build/package.gni")
 
 package("zircon_rust_examples") {
-  deprecated_system_image = true
+  system_image = true
 
   deps = [
     "zx_toy",
