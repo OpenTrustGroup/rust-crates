@@ -193,8 +193,6 @@ dependencies = [
  "futures-core 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "futures-executor 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "futures-io 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
- "futures-macro-async 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
- "futures-macro-await 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "futures-sink 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "futures-stable 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "futures-util 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -245,21 +243,6 @@ dependencies = [
  "futures-core 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "iovec 0.1.2 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
-
-[[package]]
-name = "futures-macro-async"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-dependencies = [
- "proc-macro2 0.3.8 (registry+https://github.com/rust-lang/crates.io-index)",
- "quote 0.5.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "syn 0.13.4 (registry+https://github.com/rust-lang/crates.io-index)",
-]
-
-[[package]]
-name = "futures-macro-await"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
 
 [[package]]
 name = "futures-sink"
@@ -829,8 +812,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 "checksum futures-core 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)" = "7455c91eb2eae38f33b013f77ebe766c75761af333efd9d550e154045c63e225"
 "checksum futures-executor 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)" = "5db1dd3979745f5e50b28fd604602f2715f9d5a28ab835a5f9686a9d84cd1315"
 "checksum futures-io 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)" = "b6a0470fdba9dc87c27a3564ad6d5cc04e080f3afa26c93549728cce46ab21a2"
-"checksum futures-macro-async 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)" = "19fc279cd97209e62a0d5b47f55887f3ade61180c6cc3ccc058adbf0bba88d1f"
-"checksum futures-macro-await 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)" = "91bdfbffa517a6272386508684d9bfaf966dbc69fcb46a529ee377688a43ab91"
 "checksum futures-sink 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)" = "a8a93a7c480876b8e02cdd70022e7eb9c8423575ea6a25a0b749b18834c16412"
 "checksum futures-stable 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)" = "a222f540db94a09c275be08a406b5cd82f4311422b940a684795cdaef3d02e81"
 "checksum futures-util 0.2.1 (registry+https://github.com/rust-lang/crates.io-index)" = "0cf12a3fc1ccaf1bc2901ec6e0ed6ed407a4f16eaa20dd838f40cabf5f7b31f1"
