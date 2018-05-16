@@ -4,7 +4,6 @@
 
 import("//build/config/clang/clang.gni")
 import("//build/rust/rustc_artifact.gni") # for rustc_third_party_artifact
-import("//build/rust/rust_artifact.gni") # for rustc_prefix
 
 third_party_lock = "//third_party/rust-crates/rustc_deps/Cargo.lock"
 third_party_toml = "//third_party/rust-crates/rustc_deps/Cargo.toml"
