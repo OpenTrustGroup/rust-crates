@@ -43,13 +43,3 @@ timebomb = "0.1.2"
 unicode-segmentation = "1.0"
 unicode-width = "0.1.3"
 url = "1.7.0"
-xi-core-lib = { version = "0.2.0", default-features = false } # disable "notify" crate
-xi-rpc = "0.2.0"
-
-[patch.crates-io]
-xi-core-lib = { path = "../../rust-mirrors/xi-editor/rust/core-lib" }
-xi-rope = { path = "../../rust-mirrors/xi-editor/rust/rope" }
-xi-rpc = { path = "../../rust-mirrors/xi-editor/rust/rpc" }
-xi-trace = { path = "../..//rust-mirrors/xi-editor/rust/trace" }
-xi-trace-dump = { path = "../../rust-mirrors/xi-editor/rust/trace-dump" }
-xi-unicode = { path = "../../rust-mirrors/xi-editor/rust/unicode" }
