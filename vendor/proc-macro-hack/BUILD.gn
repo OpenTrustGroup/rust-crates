@@ -1,0 +1,17 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_proc_macro("proc_macro_hack") {
+  crate_name = "proc_macro_hack"
+  sources = [
+    "src/error.rs",
+    "src/iter.rs",
+    "src/lib.rs",
+    "src/parse.rs",
+    "src/quote.rs",
+  ]
+  edition = "2018"
+}

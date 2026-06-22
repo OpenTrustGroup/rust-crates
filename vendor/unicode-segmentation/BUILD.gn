@@ -1,0 +1,18 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_crate("unicode_segmentation") {
+  crate_name = "unicode_segmentation"
+  sources = [
+    "src/grapheme.rs",
+    "src/lib.rs",
+    "src/tables.rs",
+    "src/test.rs",
+    "src/testdata.rs",
+    "src/word.rs",
+  ]
+  edition = "2015"
+}

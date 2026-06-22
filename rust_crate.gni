@@ -1,0 +1,160 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//build/rust/modern_fuchsia_rustc.gni")
+import("//build/rust/modern_rustc.gni")
+
+template("third_party_rust_crate") {
+  assert(defined(invoker.crate_name), "crate_name must be defined")
+
+  _crate_root = "src/lib.rs"
+  if (defined(invoker.crate_root)) {
+    _crate_root = invoker.crate_root
+  }
+
+  _sources = []
+  if (defined(invoker.sources)) {
+    _sources += invoker.sources
+  } else {
+    _sources += [ _crate_root ]
+  }
+
+  _edition = "2018"
+  if (defined(invoker.edition)) {
+    _edition = invoker.edition
+  }
+
+  _features = []
+  if (defined(invoker.features)) {
+    _features += invoker.features
+  }
+
+  _rustflags = [ "--cap-lints=allow" ]
+  if (defined(invoker.rustflags)) {
+    _rustflags += invoker.rustflags
+  }
+
+  _extern_deps = []
+  if (defined(invoker.crate_deps)) {
+    foreach(dep, invoker.crate_deps) {
+      assert(defined(dep.label), "crate_deps entries must define label")
+      assert(defined(dep.name), "crate_deps entries must define name")
+      _extern_deps += [ dep ]
+    }
+  }
+  if (defined(invoker.extern_deps)) {
+    _extern_deps += invoker.extern_deps
+  }
+
+  if (current_os == "fuchsia") {
+    modern_rustc_fuchsia_library(target_name) {
+      forward_variables_from(invoker,
+                             "*",
+                             [
+                               "crate_deps",
+                               "crate_name",
+                               "crate_root",
+                               "edition",
+                               "extern_deps",
+                               "features",
+                               "rustflags",
+                               "sources",
+                             ])
+      name = invoker.crate_name
+      sources = _sources
+      source_root = _crate_root
+      edition = _edition
+      extern_deps = _extern_deps
+      features = _features
+      rustflags = _rustflags
+    }
+  } else {
+    modern_rustc_library(target_name) {
+      forward_variables_from(invoker,
+                             "*",
+                             [
+                               "crate_deps",
+                               "crate_name",
+                               "crate_root",
+                               "edition",
+                               "extern_deps",
+                               "features",
+                               "rustflags",
+                               "sources",
+                             ])
+      name = invoker.crate_name
+      sources = _sources
+      source_root = _crate_root
+      edition = _edition
+      extern_deps = _extern_deps
+      features = _features
+      rustflags = _rustflags
+    }
+  }
+}
+
+template("third_party_rust_proc_macro") {
+  assert(defined(invoker.crate_name), "crate_name must be defined")
+
+  _crate_root = "src/lib.rs"
+  if (defined(invoker.crate_root)) {
+    _crate_root = invoker.crate_root
+  }
+
+  _sources = []
+  if (defined(invoker.sources)) {
+    _sources += invoker.sources
+  } else {
+    _sources += [ _crate_root ]
+  }
+
+  _edition = "2018"
+  if (defined(invoker.edition)) {
+    _edition = invoker.edition
+  }
+
+  _features = []
+  if (defined(invoker.features)) {
+    _features += invoker.features
+  }
+
+  _rustflags = [ "--cap-lints=allow" ]
+  if (defined(invoker.rustflags)) {
+    _rustflags += invoker.rustflags
+  }
+
+  _extern_deps = []
+  if (defined(invoker.crate_deps)) {
+    foreach(dep, invoker.crate_deps) {
+      assert(defined(dep.label), "crate_deps entries must define label")
+      assert(defined(dep.name), "crate_deps entries must define name")
+      _extern_deps += [ dep ]
+    }
+  }
+  if (defined(invoker.extern_deps)) {
+    _extern_deps += invoker.extern_deps
+  }
+
+  modern_rustc_proc_macro(target_name) {
+    forward_variables_from(invoker,
+                           "*",
+                           [
+                             "crate_deps",
+                             "crate_name",
+                             "crate_root",
+                             "edition",
+                             "extern_deps",
+                             "features",
+                             "rustflags",
+                             "sources",
+                           ])
+    name = invoker.crate_name
+    sources = _sources
+    source_root = _crate_root
+    edition = _edition
+    extern_deps = _extern_deps
+    features = _features
+    rustflags = _rustflags
+  }
+}

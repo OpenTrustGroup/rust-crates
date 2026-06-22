@@ -1,0 +1,53 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+import("//third_party/rust-crates/crate_graph.gni")
+
+third_party_rust_crate("rand") {
+  crate_name = "rand"
+  sources = [
+    "src/distributions/bernoulli.rs",
+    "src/distributions/distribution.rs",
+    "src/distributions/float.rs",
+    "src/distributions/integer.rs",
+    "src/distributions/mod.rs",
+    "src/distributions/other.rs",
+    "src/distributions/slice.rs",
+    "src/distributions/uniform.rs",
+    "src/distributions/utils.rs",
+    "src/distributions/weighted.rs",
+    "src/distributions/weighted_index.rs",
+    "src/lib.rs",
+    "src/prelude.rs",
+    "src/rng.rs",
+    "src/rngs/adapter/mod.rs",
+    "src/rngs/adapter/read.rs",
+    "src/rngs/adapter/reseeding.rs",
+    "src/rngs/mock.rs",
+    "src/rngs/mod.rs",
+    "src/rngs/small.rs",
+    "src/rngs/std.rs",
+    "src/rngs/thread.rs",
+    "src/rngs/xoshiro128plusplus.rs",
+    "src/rngs/xoshiro256plusplus.rs",
+    "src/seq/index.rs",
+    "src/seq/mod.rs",
+  ]
+  edition = "2018"
+  features = [
+    "alloc",
+    "default",
+    "getrandom",
+    "libc",
+    "rand_chacha",
+    "std",
+    "std_rng",
+  ]
+  crate_deps = [
+    third_party_rust_crate_libc,
+    third_party_rust_crate_rand_chacha,
+    third_party_rust_crate_rand_core,
+  ]
+}

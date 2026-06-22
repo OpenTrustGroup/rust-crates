@@ -1,0 +1,15 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_crate("pin_utils") {
+  crate_name = "pin_utils"
+  sources = [
+    "src/lib.rs",
+    "src/projection.rs",
+    "src/stack_pin.rs",
+  ]
+  edition = "2018"
+}

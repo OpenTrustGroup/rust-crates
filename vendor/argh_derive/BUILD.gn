@@ -1,0 +1,24 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+import("//third_party/rust-crates/crate_graph.gni")
+
+third_party_rust_proc_macro("argh_derive") {
+  crate_name = "argh_derive"
+  sources = [
+    "src/errors.rs",
+    "src/help.rs",
+    "src/lib.rs",
+    "src/parse_attrs.rs",
+  ]
+  edition = "2018"
+  crate_deps = [
+    third_party_rust_crate_argh_shared,
+    third_party_rust_crate_heck,
+    third_party_rust_crate_proc_macro2,
+    third_party_rust_crate_quote,
+    third_party_rust_crate_syn,
+  ]
+}

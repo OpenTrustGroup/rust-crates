@@ -1,0 +1,21 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_crate("once_cell") {
+  crate_name = "once_cell"
+  sources = [
+    "src/imp_pl.rs",
+    "src/imp_std.rs",
+    "src/lib.rs",
+    "src/race.rs",
+  ]
+  edition = "2018"
+  features = [
+    "alloc",
+    "default",
+    "std",
+  ]
+}

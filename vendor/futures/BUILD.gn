@@ -1,0 +1,31 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+import("//third_party/rust-crates/crate_graph.gni")
+
+third_party_rust_crate("futures") {
+  crate_name = "futures"
+  sources = [
+    "src/lib.rs",
+  ]
+  edition = "2018"
+  features = [
+    "alloc",
+    "async-await",
+    "default",
+    "executor",
+    "futures-executor",
+    "std",
+  ]
+  crate_deps = [
+    third_party_rust_crate_futures_channel,
+    third_party_rust_crate_futures_core,
+    third_party_rust_crate_futures_executor,
+    third_party_rust_crate_futures_io,
+    third_party_rust_crate_futures_sink,
+    third_party_rust_crate_futures_task,
+    third_party_rust_crate_futures_util,
+  ]
+}

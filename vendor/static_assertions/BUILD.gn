@@ -1,0 +1,22 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_crate("static_assertions") {
+  crate_name = "static_assertions"
+  sources = [
+    "src/assert_cfg.rs",
+    "src/assert_eq_align.rs",
+    "src/assert_eq_size.rs",
+    "src/assert_fields.rs",
+    "src/assert_impl.rs",
+    "src/assert_obj_safe.rs",
+    "src/assert_trait.rs",
+    "src/assert_type.rs",
+    "src/const_assert.rs",
+    "src/lib.rs",
+  ]
+  edition = "2018"
+}

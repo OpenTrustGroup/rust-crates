@@ -1,0 +1,22 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_crate("ppv_lite86") {
+  crate_name = "ppv_lite86"
+  sources = [
+    "src/generic.rs",
+    "src/lib.rs",
+    "src/soft.rs",
+    "src/types.rs",
+    "src/x86_64/mod.rs",
+    "src/x86_64/sse2.rs",
+  ]
+  edition = "2018"
+  features = [
+    "simd",
+    "std",
+  ]
+}

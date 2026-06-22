@@ -1,0 +1,26 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_crate("anyhow") {
+  crate_name = "anyhow"
+  sources = [
+    "src/backtrace.rs",
+    "src/chain.rs",
+    "src/context.rs",
+    "src/error.rs",
+    "src/fmt.rs",
+    "src/kind.rs",
+    "src/lib.rs",
+    "src/macros.rs",
+    "src/ptr.rs",
+    "src/wrapper.rs",
+  ]
+  edition = "2018"
+  features = [
+    "default",
+    "std",
+  ]
+}

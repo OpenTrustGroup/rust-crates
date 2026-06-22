@@ -1,0 +1,24 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+import("//third_party/rust-crates/crate_graph.gni")
+
+third_party_rust_crate("bincode") {
+  crate_name = "bincode"
+  sources = [
+    "src/config.rs",
+    "src/de/mod.rs",
+    "src/de/read.rs",
+    "src/error.rs",
+    "src/internal.rs",
+    "src/lib.rs",
+    "src/ser/mod.rs",
+  ]
+  edition = "2015"
+  crate_deps = [
+    third_party_rust_crate_byteorder,
+    third_party_rust_crate_serde,
+  ]
+}

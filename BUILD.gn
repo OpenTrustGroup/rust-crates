@@ -1,0 +1,87 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/crate_graph.gni")
+import("//build/rust/modern_fuchsia_rustc.gni")
+
+foreach(crate, third_party_rust_crate_root_deps) {
+  group(crate.root_target) {
+    _extern_dep = crate.extern_dep
+    deps = [
+      _extern_dep.label,
+    ]
+  }
+}
+
+action("crate_graph_check") {
+  testonly = true
+
+  script = "//third_party/rust-crates/tools/check_crate_graph.py"
+
+  inputs = [
+    "crate_graph.gni",
+    "crate_graph.json",
+    "tools/check_crate_graph.py",
+    "tools/generate_crate_graph.py",
+  ]
+
+  outputs = [
+    "$target_gen_dir/crate_graph_check.stamp",
+    "$target_gen_dir/crate_graph.generated.gni",
+  ]
+
+  args = [
+    "--generator",
+    rebase_path("tools/generate_crate_graph.py", root_build_dir),
+    "--manifest",
+    rebase_path("crate_graph.json", root_build_dir),
+    "--checked-in",
+    rebase_path("crate_graph.gni", root_build_dir),
+    "--generated",
+    rebase_path("$target_gen_dir/crate_graph.generated.gni", root_build_dir),
+    "--stamp",
+    rebase_path("$target_gen_dir/crate_graph_check.stamp", root_build_dir),
+  ]
+}
+
+group("modern_crate_graph") {
+  testonly = true
+
+  deps = [
+    ":crate_graph_check",
+    ":underscore_alias_smoke",
+  ]
+
+  foreach(crate, third_party_rust_crate_root_deps) {
+    deps += [ ":${crate.root_target}" ]
+  }
+}
+
+group("modern_crate_smoke") {
+  testonly = true
+
+  deps = [
+    ":anyhow",
+    ":async-trait",
+    ":crate_graph_check",
+    ":futures",
+    ":rand",
+    ":underscore_alias_smoke",
+    ":thiserror",
+  ]
+}
+
+modern_rustc_fuchsia_library("underscore_alias_smoke") {
+  testonly = true
+  name = "underscore_alias_smoke"
+  edition = "2018"
+  sources = [ "smoke/underscore_alias_smoke.rs" ]
+  source_root = "smoke/underscore_alias_smoke.rs"
+  deps = [
+    "//third_party/rust_crates:anyhow",
+    "//third_party/rust_crates:async-trait",
+    "//third_party/rust_crates:futures",
+    "//third_party/rust_crates:thiserror",
+  ]
+}
