@@ -1,0 +1,30 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_crate("crossbeam_utils") {
+  crate_name = "crossbeam_utils"
+  edition = "2021"
+  features = [
+    "default",
+    "std",
+  ]
+  sources = [
+    "src/atomic/atomic_cell.rs",
+    "src/atomic/consume.rs",
+    "src/atomic/mod.rs",
+    "src/atomic/seq_lock.rs",
+    "src/atomic/seq_lock_wide.rs",
+    "src/backoff.rs",
+    "src/cache_padded.rs",
+    "src/lib.rs",
+    "src/sync/mod.rs",
+    "src/sync/once_lock.rs",
+    "src/sync/parker.rs",
+    "src/sync/sharded_lock.rs",
+    "src/sync/wait_group.rs",
+    "src/thread.rs",
+  ]
+}

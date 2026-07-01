@@ -410,6 +410,19 @@ third_party_rust_crate_thiserror = {
   ]
 }
 
+third_party_rust_crate_crossbeam_utils = {
+  label = "//third_party/rust-crates/vendor/crossbeam-utils:crossbeam_utils"
+  name = "crossbeam_utils"
+}
+
+third_party_rust_crate_crossbeam_queue = {
+  label = "//third_party/rust-crates/vendor/crossbeam-queue:crossbeam_queue"
+  name = "crossbeam_queue"
+  transitive_deps = [
+    third_party_rust_crate_crossbeam_utils,
+  ]
+}
+
 third_party_rust_crate_root_deps = [
   {
     root_label = "//third_party/rust-crates:anyhow"
@@ -775,5 +788,25 @@ third_party_rust_crate_root_deps = [
     root_label = "//third_party/rust-crates:thiserror"
     root_target = "thiserror"
     extern_dep = third_party_rust_crate_thiserror
+  },
+  {
+    root_label = "//third_party/rust-crates:crossbeam-utils"
+    root_target = "crossbeam-utils"
+    extern_dep = third_party_rust_crate_crossbeam_utils
+  },
+  {
+    root_label = "//third_party/rust-crates:crossbeam_utils"
+    root_target = "crossbeam_utils"
+    extern_dep = third_party_rust_crate_crossbeam_utils
+  },
+  {
+    root_label = "//third_party/rust-crates:crossbeam-queue"
+    root_target = "crossbeam-queue"
+    extern_dep = third_party_rust_crate_crossbeam_queue
+  },
+  {
+    root_label = "//third_party/rust-crates:crossbeam_queue"
+    root_target = "crossbeam_queue"
+    extern_dep = third_party_rust_crate_crossbeam_queue
   },
 ]

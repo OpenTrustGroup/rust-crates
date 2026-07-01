@@ -1,0 +1,26 @@
+# Copyright 2026 The Fuchsia Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//third_party/rust-crates/rust_crate.gni")
+
+third_party_rust_crate("crossbeam_queue") {
+  crate_name = "crossbeam_queue"
+  edition = "2021"
+  features = [
+    "alloc",
+    "default",
+    "std",
+  ]
+  sources = [
+    "src/array_queue.rs",
+    "src/lib.rs",
+    "src/seg_queue.rs",
+  ]
+  crate_deps = [
+    {
+      label = "//third_party/rust-crates/vendor/crossbeam-utils:crossbeam_utils"
+      name = "crossbeam_utils"
+    },
+  ]
+}

@@ -1,313 +1,324 @@
 {
-  "crates": [
-    {
-      "label": "//third_party/rust-crates/vendor/anyhow:anyhow",
-      "name": "anyhow"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/argh_shared:argh_shared",
-      "name": "argh_shared"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/unicode-segmentation:unicode_segmentation",
-      "name": "unicode_segmentation"
-    },
-    {
-      "deps": [
-        "unicode_segmentation"
-      ],
-      "label": "//third_party/rust-crates/vendor/heck:heck",
-      "name": "heck"
-    },
-    {
-      "deps": [
-        "argh_shared",
-        "heck",
-        "proc_macro2",
-        "quote",
-        "syn"
-      ],
-      "label": "//third_party/rust-crates/vendor/argh_derive:argh_derive($host_toolchain)",
-      "name": "argh_derive",
-      "output_extension": ".so"
-    },
-    {
-      "deps": [
-        "argh_derive",
-        "argh_shared"
-      ],
-      "label": "//third_party/rust-crates/vendor/argh:argh",
-      "name": "argh"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/async-trait:async_trait($host_toolchain)",
-      "name": "async_trait",
-      "output_extension": ".so"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/cfg-if:cfg_if",
-      "name": "cfg_if"
-    },
-    {
-      "label": "//third_party/rust-crates/ask2patch/byteorder:byteorder",
-      "name": "byteorder"
-    },
-    {
-      "deps": [
-        "byteorder",
-        "serde"
-      ],
-      "label": "//third_party/rust-crates/vendor/bincode:bincode",
-      "name": "bincode"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/event-listener:event_listener",
-      "name": "event_listener"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/futures-core:futures_core",
-      "name": "futures_core"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/futures-task:futures_task",
-      "name": "futures_task"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/futures-sink:futures_sink",
-      "name": "futures_sink"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/futures-io:futures_io",
-      "name": "futures_io"
-    },
-    {
-      "deps": [
-        "futures_core",
-        "futures_sink"
-      ],
-      "label": "//third_party/rust-crates/vendor/futures-channel:futures_channel",
-      "name": "futures_channel"
-    },
-    {
-      "label": "//third_party/rust-crates/ask2patch/memchr:memchr",
-      "name": "memchr"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/pin-project-lite:pin_project_lite",
-      "name": "pin_project_lite"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/pin-utils:pin_utils",
-      "name": "pin_utils"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/proc-macro-hack:proc_macro_hack($host_toolchain)",
-      "name": "proc_macro_hack",
-      "output_extension": ".so"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/proc-macro-nested:proc_macro_nested",
-      "name": "proc_macro_nested"
-    },
-    {
-      "deps": [
-        "proc_macro_hack",
-        "proc_macro2",
-        "quote",
-        "syn"
-      ],
-      "label": "//third_party/rust-crates/vendor/futures-macro:futures_macro($host_toolchain)",
-      "name": "futures_macro",
-      "output_extension": ".so"
-    },
-    {
-      "deps": [
-        "futures_channel",
-        "futures_core",
-        "futures_io",
-        "futures_macro",
-        "futures_sink",
-        "futures_task",
-        "memchr",
-        "pin_project_lite",
-        "pin_utils",
-        "proc_macro_hack",
-        "proc_macro_nested",
-        "slab"
-      ],
-      "label": "//third_party/rust-crates/vendor/futures-util:futures_util",
-      "name": "futures_util"
-    },
-    {
-      "deps": [
-        "futures_core",
-        "futures_task",
-        "futures_util"
-      ],
-      "label": "//third_party/rust-crates/vendor/futures-executor:futures_executor",
-      "name": "futures_executor"
-    },
-    {
-      "deps": [
-        "futures_channel",
-        "futures_core",
-        "futures_executor",
-        "futures_io",
-        "futures_sink",
-        "futures_task",
-        "futures_util"
-      ],
-      "label": "//third_party/rust-crates/vendor/futures:futures",
-      "name": "futures"
-    },
-    {
-      "deps": [
-        "event_listener"
-      ],
-      "label": "//third_party/rust-crates/vendor/async-lock:async_lock",
-      "name": "async_lock"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/either:either",
-      "name": "either",
-      "root_aliases": [
-        "either-v1_5_0"
-      ]
-    },
-    {
-      "deps": [
-        "cfg_if"
-      ],
-      "label": "//third_party/rust-crates/vendor/log:log",
-      "name": "log"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/libc:libc",
-      "name": "libc"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/lazy_static:lazy_static",
-      "name": "lazy_static"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/matches:matches",
-      "name": "matches"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/once_cell:once_cell",
-      "name": "once_cell"
-    },
-    {
-      "deps": [
-        "cfg_if",
-        "libc"
-      ],
-      "label": "//third_party/rust-crates/vendor/getrandom:getrandom",
-      "name": "getrandom"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/ppv-lite86:ppv_lite86",
-      "name": "ppv_lite86"
-    },
-    {
-      "deps": [
-        "proc_macro2",
-        "quote",
-        "syn"
-      ],
-      "label": "//third_party/rust-crates/vendor/pin-project-internal:pin_project_internal($host_toolchain)",
-      "name": "pin_project_internal",
-      "output_extension": ".so"
-    },
-    {
-      "deps": [
-        "pin_project_internal"
-      ],
-      "label": "//third_party/rust-crates/vendor/pin-project:pin_project",
-      "name": "pin_project"
-    },
-    {
-      "deps": [
-        "getrandom"
-      ],
-      "label": "//third_party/rust-crates/vendor/rand_core:rand_core",
-      "name": "rand_core"
-    },
-    {
-      "deps": [
-        "ppv_lite86",
-        "rand_core"
-      ],
-      "label": "//third_party/rust-crates/vendor/rand_chacha:rand_chacha",
-      "name": "rand_chacha"
-    },
-    {
-      "deps": [
-        "libc",
-        "rand_chacha",
-        "rand_core"
-      ],
-      "label": "//third_party/rust-crates/vendor/rand:rand",
-      "name": "rand"
-    },
-    {
-      "deps": [
-        "unicode_xid"
-      ],
-      "label": "//third_party/rust-crates/vendor/proc-macro2:proc_macro2",
-      "name": "proc_macro2"
-    },
-    {
-      "deps": [
-        "proc_macro2"
-      ],
-      "label": "//third_party/rust-crates/vendor/quote:quote",
-      "name": "quote"
-    },
-    {
-      "deps": [
-        "serde_derive"
-      ],
-      "label": "//third_party/rust-crates/vendor/serde:serde",
-      "name": "serde"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/serde_derive:serde_derive($host_toolchain)",
-      "name": "serde_derive",
-      "output_extension": ".so"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/slab:slab",
-      "name": "slab"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/static_assertions:static_assertions",
-      "name": "static_assertions"
-    },
-    {
-      "deps": [
-        "proc_macro2",
-        "quote",
-        "unicode_xid"
-      ],
-      "label": "//third_party/rust-crates/vendor/syn:syn",
-      "name": "syn"
-    },
-    {
-      "deps": [
-        "thiserror_impl"
-      ],
-      "label": "//third_party/rust-crates/vendor/thiserror:thiserror",
-      "name": "thiserror"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/thiserror-impl:thiserror_impl($host_toolchain)",
-      "name": "thiserror_impl",
-      "output_extension": ".so"
-    },
-    {
-      "label": "//third_party/rust-crates/vendor/unicode-xid:unicode_xid",
-      "name": "unicode_xid"
-    }
-  ]
+    "crates": [
+        {
+            "label": "//third_party/rust-crates/vendor/anyhow:anyhow",
+            "name": "anyhow"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/argh_shared:argh_shared",
+            "name": "argh_shared"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/unicode-segmentation:unicode_segmentation",
+            "name": "unicode_segmentation"
+        },
+        {
+            "deps": [
+                "unicode_segmentation"
+            ],
+            "label": "//third_party/rust-crates/vendor/heck:heck",
+            "name": "heck"
+        },
+        {
+            "deps": [
+                "argh_shared",
+                "heck",
+                "proc_macro2",
+                "quote",
+                "syn"
+            ],
+            "label": "//third_party/rust-crates/vendor/argh_derive:argh_derive($host_toolchain)",
+            "name": "argh_derive",
+            "output_extension": ".so"
+        },
+        {
+            "deps": [
+                "argh_derive",
+                "argh_shared"
+            ],
+            "label": "//third_party/rust-crates/vendor/argh:argh",
+            "name": "argh"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/async-trait:async_trait($host_toolchain)",
+            "name": "async_trait",
+            "output_extension": ".so"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/cfg-if:cfg_if",
+            "name": "cfg_if"
+        },
+        {
+            "label": "//third_party/rust-crates/ask2patch/byteorder:byteorder",
+            "name": "byteorder"
+        },
+        {
+            "deps": [
+                "byteorder",
+                "serde"
+            ],
+            "label": "//third_party/rust-crates/vendor/bincode:bincode",
+            "name": "bincode"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/event-listener:event_listener",
+            "name": "event_listener"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/futures-core:futures_core",
+            "name": "futures_core"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/futures-task:futures_task",
+            "name": "futures_task"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/futures-sink:futures_sink",
+            "name": "futures_sink"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/futures-io:futures_io",
+            "name": "futures_io"
+        },
+        {
+            "deps": [
+                "futures_core",
+                "futures_sink"
+            ],
+            "label": "//third_party/rust-crates/vendor/futures-channel:futures_channel",
+            "name": "futures_channel"
+        },
+        {
+            "label": "//third_party/rust-crates/ask2patch/memchr:memchr",
+            "name": "memchr"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/pin-project-lite:pin_project_lite",
+            "name": "pin_project_lite"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/pin-utils:pin_utils",
+            "name": "pin_utils"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/proc-macro-hack:proc_macro_hack($host_toolchain)",
+            "name": "proc_macro_hack",
+            "output_extension": ".so"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/proc-macro-nested:proc_macro_nested",
+            "name": "proc_macro_nested"
+        },
+        {
+            "deps": [
+                "proc_macro_hack",
+                "proc_macro2",
+                "quote",
+                "syn"
+            ],
+            "label": "//third_party/rust-crates/vendor/futures-macro:futures_macro($host_toolchain)",
+            "name": "futures_macro",
+            "output_extension": ".so"
+        },
+        {
+            "deps": [
+                "futures_channel",
+                "futures_core",
+                "futures_io",
+                "futures_macro",
+                "futures_sink",
+                "futures_task",
+                "memchr",
+                "pin_project_lite",
+                "pin_utils",
+                "proc_macro_hack",
+                "proc_macro_nested",
+                "slab"
+            ],
+            "label": "//third_party/rust-crates/vendor/futures-util:futures_util",
+            "name": "futures_util"
+        },
+        {
+            "deps": [
+                "futures_core",
+                "futures_task",
+                "futures_util"
+            ],
+            "label": "//third_party/rust-crates/vendor/futures-executor:futures_executor",
+            "name": "futures_executor"
+        },
+        {
+            "deps": [
+                "futures_channel",
+                "futures_core",
+                "futures_executor",
+                "futures_io",
+                "futures_sink",
+                "futures_task",
+                "futures_util"
+            ],
+            "label": "//third_party/rust-crates/vendor/futures:futures",
+            "name": "futures"
+        },
+        {
+            "deps": [
+                "event_listener"
+            ],
+            "label": "//third_party/rust-crates/vendor/async-lock:async_lock",
+            "name": "async_lock"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/either:either",
+            "name": "either",
+            "root_aliases": [
+                "either-v1_5_0"
+            ]
+        },
+        {
+            "deps": [
+                "cfg_if"
+            ],
+            "label": "//third_party/rust-crates/vendor/log:log",
+            "name": "log"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/libc:libc",
+            "name": "libc"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/lazy_static:lazy_static",
+            "name": "lazy_static"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/matches:matches",
+            "name": "matches"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/once_cell:once_cell",
+            "name": "once_cell"
+        },
+        {
+            "deps": [
+                "cfg_if",
+                "libc"
+            ],
+            "label": "//third_party/rust-crates/vendor/getrandom:getrandom",
+            "name": "getrandom"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/ppv-lite86:ppv_lite86",
+            "name": "ppv_lite86"
+        },
+        {
+            "deps": [
+                "proc_macro2",
+                "quote",
+                "syn"
+            ],
+            "label": "//third_party/rust-crates/vendor/pin-project-internal:pin_project_internal($host_toolchain)",
+            "name": "pin_project_internal",
+            "output_extension": ".so"
+        },
+        {
+            "deps": [
+                "pin_project_internal"
+            ],
+            "label": "//third_party/rust-crates/vendor/pin-project:pin_project",
+            "name": "pin_project"
+        },
+        {
+            "deps": [
+                "getrandom"
+            ],
+            "label": "//third_party/rust-crates/vendor/rand_core:rand_core",
+            "name": "rand_core"
+        },
+        {
+            "deps": [
+                "ppv_lite86",
+                "rand_core"
+            ],
+            "label": "//third_party/rust-crates/vendor/rand_chacha:rand_chacha",
+            "name": "rand_chacha"
+        },
+        {
+            "deps": [
+                "libc",
+                "rand_chacha",
+                "rand_core"
+            ],
+            "label": "//third_party/rust-crates/vendor/rand:rand",
+            "name": "rand"
+        },
+        {
+            "deps": [
+                "unicode_xid"
+            ],
+            "label": "//third_party/rust-crates/vendor/proc-macro2:proc_macro2",
+            "name": "proc_macro2"
+        },
+        {
+            "deps": [
+                "proc_macro2"
+            ],
+            "label": "//third_party/rust-crates/vendor/quote:quote",
+            "name": "quote"
+        },
+        {
+            "deps": [
+                "serde_derive"
+            ],
+            "label": "//third_party/rust-crates/vendor/serde:serde",
+            "name": "serde"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/serde_derive:serde_derive($host_toolchain)",
+            "name": "serde_derive",
+            "output_extension": ".so"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/slab:slab",
+            "name": "slab"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/static_assertions:static_assertions",
+            "name": "static_assertions"
+        },
+        {
+            "deps": [
+                "proc_macro2",
+                "quote",
+                "unicode_xid"
+            ],
+            "label": "//third_party/rust-crates/vendor/syn:syn",
+            "name": "syn"
+        },
+        {
+            "deps": [
+                "thiserror_impl"
+            ],
+            "label": "//third_party/rust-crates/vendor/thiserror:thiserror",
+            "name": "thiserror"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/thiserror-impl:thiserror_impl($host_toolchain)",
+            "name": "thiserror_impl",
+            "output_extension": ".so"
+        },
+        {
+            "label": "//third_party/rust-crates/vendor/unicode-xid:unicode_xid",
+            "name": "unicode_xid"
+        },
+        {
+            "name": "crossbeam_utils",
+            "label": "//third_party/rust-crates/vendor/crossbeam-utils:crossbeam_utils"
+        },
+        {
+            "name": "crossbeam_queue",
+            "deps": [
+                "crossbeam_utils"
+            ],
+            "label": "//third_party/rust-crates/vendor/crossbeam-queue:crossbeam_queue"
+        }
+    ]
 }
