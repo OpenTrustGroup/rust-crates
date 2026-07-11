@@ -1,16 +1,17 @@
 use std::cell::UnsafeCell;
 use std::fmt;
-use std::mem;
+use std::mem::{self, ManuallyDrop};
 use std::ops::{Deref, DerefMut};
-use std::process;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::ptr::{self, NonNull};
+use std::sync::Arc;
 
-use event_listener::Event;
+pub(crate) mod futures;
+mod raw;
 
-use crate::{Mutex, MutexGuard};
-
-const WRITER_BIT: usize = 1;
-const ONE_READER: usize = 2;
+use self::futures::{
+    Read, ReadArc, UpgradableRead, UpgradableReadArc, Upgrade, UpgradeArc, Write, WriteArc,
+};
+use self::raw::{RawRwLock, RawUpgrade};
 
 /// An async reader-writer lock.
 ///
@@ -41,23 +42,9 @@ const ONE_READER: usize = 2;
 /// # })
 /// ```
 pub struct RwLock<T: ?Sized> {
-    /// Acquired by the writer.
-    mutex: Mutex<()>,
-
-    /// Event triggered when the last reader is dropped.
-    no_readers: Event,
-
-    /// Event triggered when the writer is dropped.
-    no_writer: Event,
-
-    /// Current state of the lock.
-    ///
-    /// The least significant bit (`WRITER_BIT`) is set to 1 when a writer is holding the lock or
-    /// trying to acquire it.
-    ///
-    /// The upper bits contain the number of currently active readers. Each active reader
-    /// increments the state by `ONE_READER`.
-    state: AtomicUsize,
+    /// The underlying locking implementation.
+    /// Doesn't depend on `T`.
+    raw: RawRwLock,
 
     /// The inner value.
     value: UnsafeCell<T>,
@@ -76,12 +63,11 @@ impl<T> RwLock<T> {
     ///
     /// let lock = RwLock::new(0);
     /// ```
+    #[must_use]
+    #[inline]
     pub const fn new(t: T) -> RwLock<T> {
         RwLock {
-            mutex: Mutex::new(()),
-            no_readers: Event::new(),
-            no_writer: Event::new(),
-            state: AtomicUsize::new(0),
+            raw: RawRwLock::new(),
             value: UnsafeCell::new(t),
         }
     }
@@ -96,8 +82,72 @@ impl<T> RwLock<T> {
     /// let lock = RwLock::new(5);
     /// assert_eq!(lock.into_inner(), 5);
     /// ```
+    #[must_use]
+    #[inline]
     pub fn into_inner(self) -> T {
         self.value.into_inner()
+    }
+
+    /// Attempts to acquire an an owned, reference-counted read lock.
+    ///
+    /// If a read lock could not be acquired at this time, then [`None`] is returned. Otherwise, a
+    /// guard is returned that releases the lock when dropped.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::RwLock;
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let reader = lock.read_arc().await;
+    /// assert_eq!(*reader, 1);
+    ///
+    /// assert!(lock.try_read_arc().is_some());
+    /// # })
+    /// ```
+    #[inline]
+    pub fn try_read_arc(self: &Arc<Self>) -> Option<RwLockReadGuardArc<T>> {
+        if self.raw.try_read() {
+            let arc = self.clone();
+
+            // SAFETY: we previously acquired a read lock.
+            Some(unsafe { RwLockReadGuardArc::from_arc(arc) })
+        } else {
+            None
+        }
+    }
+
+    /// Acquires an owned, reference-counted read lock.
+    ///
+    /// Returns a guard that releases the lock when dropped.
+    ///
+    /// Note that attempts to acquire a read lock will block if there are also concurrent attempts
+    /// to acquire a write lock.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::RwLock;
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let reader = lock.read_arc().await;
+    /// assert_eq!(*reader, 1);
+    ///
+    /// assert!(lock.try_read_arc().is_some());
+    /// # })
+    /// ```
+    #[inline]
+    pub fn read_arc<'a>(self: &'a Arc<Self>) -> ReadArc<'a, T> {
+        ReadArc {
+            raw: self.raw.read(),
+            lock: self,
+        }
     }
 }
 
@@ -121,31 +171,15 @@ impl<T: ?Sized> RwLock<T> {
     /// assert!(lock.try_read().is_some());
     /// # })
     /// ```
+    #[inline]
     pub fn try_read(&self) -> Option<RwLockReadGuard<'_, T>> {
-        let mut state = self.state.load(Ordering::Acquire);
-
-        loop {
-            // If there's a writer holding the lock or attempting to acquire it, we cannot acquire
-            // a read lock here.
-            if state & WRITER_BIT != 0 {
-                return None;
-            }
-
-            // Make sure the number of readers doesn't overflow.
-            if state > std::isize::MAX as usize {
-                process::abort();
-            }
-
-            // Increment the number of readers.
-            match self.state.compare_exchange(
-                state,
-                state + ONE_READER,
-                Ordering::AcqRel,
-                Ordering::Acquire,
-            ) {
-                Ok(_) => return Some(RwLockReadGuard(self)),
-                Err(s) => state = s,
-            }
+        if self.raw.try_read() {
+            Some(RwLockReadGuard {
+                lock: &self.raw,
+                value: self.value.get(),
+            })
+        } else {
+            None
         }
     }
 
@@ -170,42 +204,11 @@ impl<T: ?Sized> RwLock<T> {
     /// assert!(lock.try_read().is_some());
     /// # })
     /// ```
-    pub async fn read(&self) -> RwLockReadGuard<'_, T> {
-        let mut state = self.state.load(Ordering::Acquire);
-
-        loop {
-            if state & WRITER_BIT == 0 {
-                // Make sure the number of readers doesn't overflow.
-                if state > std::isize::MAX as usize {
-                    process::abort();
-                }
-
-                // If nobody is holding a write lock or attempting to acquire it, increment the
-                // number of readers.
-                match self.state.compare_exchange(
-                    state,
-                    state + ONE_READER,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                ) {
-                    Ok(_) => return RwLockReadGuard(self),
-                    Err(s) => state = s,
-                }
-            } else {
-                // Start listening for "no writer" events.
-                let listener = self.no_writer.listen();
-
-                // Check again if there's a writer.
-                if self.state.load(Ordering::SeqCst) & WRITER_BIT != 0 {
-                    // Wait until the writer is dropped.
-                    listener.await;
-                    // Notify the next reader waiting in line.
-                    self.no_writer.notify(1);
-                }
-
-                // Reload the state.
-                state = self.state.load(Ordering::Acquire);
-            }
+    #[inline]
+    pub fn read(&self) -> Read<'_, T> {
+        Read {
+            raw: self.raw.read(),
+            value: self.value.get(),
         }
     }
 
@@ -233,37 +236,19 @@ impl<T: ?Sized> RwLock<T> {
     /// *writer = 2;
     /// # })
     /// ```
+    #[inline]
     pub fn try_upgradable_read(&self) -> Option<RwLockUpgradableReadGuard<'_, T>> {
-        // First try grabbing the mutex.
-        let lock = self.mutex.try_lock()?;
-
-        let mut state = self.state.load(Ordering::Acquire);
-
-        // Make sure the number of readers doesn't overflow.
-        if state > std::isize::MAX as usize {
-            process::abort();
-        }
-
-        // Increment the number of readers.
-        loop {
-            match self.state.compare_exchange(
-                state,
-                state + ONE_READER,
-                Ordering::AcqRel,
-                Ordering::Acquire,
-            ) {
-                Ok(_) => {
-                    return Some(RwLockUpgradableReadGuard {
-                        reader: RwLockReadGuard(self),
-                        reserved: lock,
-                    })
-                }
-                Err(s) => state = s,
-            }
+        if self.raw.try_upgradable_read() {
+            Some(RwLockUpgradableReadGuard {
+                lock: &self.raw,
+                value: self.value.get(),
+            })
+        } else {
+            None
         }
     }
 
-    /// Attempts to acquire a read lock with the possiblity to upgrade to a write lock.
+    /// Acquires a read lock with the possiblity to upgrade to a write lock.
     ///
     /// Returns a guard that releases the lock when dropped.
     ///
@@ -289,33 +274,82 @@ impl<T: ?Sized> RwLock<T> {
     /// *writer = 2;
     /// # })
     /// ```
-    pub async fn upgradable_read(&self) -> RwLockUpgradableReadGuard<'_, T> {
-        // First grab the mutex.
-        let lock = self.mutex.lock().await;
-
-        let mut state = self.state.load(Ordering::Acquire);
-
-        // Make sure the number of readers doesn't overflow.
-        if state > std::isize::MAX as usize {
-            process::abort();
+    #[inline]
+    pub fn upgradable_read(&self) -> UpgradableRead<'_, T> {
+        UpgradableRead {
+            raw: self.raw.upgradable_read(),
+            value: self.value.get(),
         }
+    }
 
-        // Increment the number of readers.
-        loop {
-            match self.state.compare_exchange(
-                state,
-                state + ONE_READER,
-                Ordering::AcqRel,
-                Ordering::Acquire,
-            ) {
-                Ok(_) => {
-                    return RwLockUpgradableReadGuard {
-                        reader: RwLockReadGuard(self),
-                        reserved: lock,
-                    }
-                }
-                Err(s) => state = s,
-            }
+    /// Attempts to acquire an owned, reference-counted read lock with the possiblity to
+    /// upgrade to a write lock.
+    ///
+    /// If a read lock could not be acquired at this time, then [`None`] is returned. Otherwise, a
+    /// guard is returned that releases the lock when dropped.
+    ///
+    /// Upgradable read lock reserves the right to be upgraded to a write lock, which means there
+    /// can be at most one upgradable read lock at a time.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::{RwLock, RwLockUpgradableReadGuardArc};
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let reader = lock.upgradable_read_arc().await;
+    /// assert_eq!(*reader, 1);
+    /// assert_eq!(*lock.try_read_arc().unwrap(), 1);
+    ///
+    /// let mut writer = RwLockUpgradableReadGuardArc::upgrade(reader).await;
+    /// *writer = 2;
+    /// # })
+    /// ```
+    #[inline]
+    pub fn try_upgradable_read_arc(self: &Arc<Self>) -> Option<RwLockUpgradableReadGuardArc<T>> {
+        if self.raw.try_upgradable_read() {
+            Some(RwLockUpgradableReadGuardArc { lock: self.clone() })
+        } else {
+            None
+        }
+    }
+
+    /// Acquires an owned, reference-counted read lock with the possiblity
+    /// to upgrade to a write lock.
+    ///
+    /// Returns a guard that releases the lock when dropped.
+    ///
+    /// Upgradable read lock reserves the right to be upgraded to a write lock, which means there
+    /// can be at most one upgradable read lock at a time.
+    ///
+    /// Note that attempts to acquire an upgradable read lock will block if there are concurrent
+    /// attempts to acquire another upgradable read lock or a write lock.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::{RwLock, RwLockUpgradableReadGuardArc};
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let reader = lock.upgradable_read_arc().await;
+    /// assert_eq!(*reader, 1);
+    /// assert_eq!(*lock.try_read_arc().unwrap(), 1);
+    ///
+    /// let mut writer = RwLockUpgradableReadGuardArc::upgrade(reader).await;
+    /// *writer = 2;
+    /// # })
+    /// ```
+    #[inline]
+    pub fn upgradable_read_arc<'a>(self: &'a Arc<Self>) -> UpgradableReadArc<'a, T> {
+        UpgradableReadArc {
+            raw: self.raw.upgradable_read(),
+            lock: self,
         }
     }
 
@@ -337,15 +371,12 @@ impl<T: ?Sized> RwLock<T> {
     /// assert!(lock.try_write().is_none());
     /// # })
     /// ```
+    #[inline]
     pub fn try_write(&self) -> Option<RwLockWriteGuard<'_, T>> {
-        // First try grabbing the mutex.
-        let lock = self.mutex.try_lock()?;
-
-        // If there are no readers, grab the write lock.
-        if self.state.compare_and_swap(0, WRITER_BIT, Ordering::AcqRel) == 0 {
+        if self.raw.try_write() {
             Some(RwLockWriteGuard {
-                writer: RwLockWriteGuardInner(self),
-                reserved: lock,
+                lock: &self.raw,
+                value: self.value.get(),
             })
         } else {
             None
@@ -368,30 +399,65 @@ impl<T: ?Sized> RwLock<T> {
     /// assert!(lock.try_read().is_none());
     /// # })
     /// ```
-    pub async fn write(&self) -> RwLockWriteGuard<'_, T> {
-        // First grab the mutex.
-        let lock = self.mutex.lock().await;
-
-        // Set `WRITER_BIT` and create a guard that unsets it in case this future is canceled.
-        self.state.fetch_or(WRITER_BIT, Ordering::SeqCst);
-        let guard = RwLockWriteGuard {
-            writer: RwLockWriteGuardInner(self),
-            reserved: lock,
-        };
-
-        // If there are readers, we need to wait for them to finish.
-        while self.state.load(Ordering::SeqCst) != WRITER_BIT {
-            // Start listening for "no readers" events.
-            let listener = self.no_readers.listen();
-
-            // Check again if there are readers.
-            if self.state.load(Ordering::Acquire) != WRITER_BIT {
-                // Wait for the readers to finish.
-                listener.await;
-            }
+    #[inline]
+    pub fn write(&self) -> Write<'_, T> {
+        Write {
+            raw: self.raw.write(),
+            value: self.value.get(),
         }
+    }
 
-        guard
+    /// Attempts to acquire an owned, reference-counted write lock.
+    ///
+    /// If a write lock could not be acquired at this time, then [`None`] is returned. Otherwise, a
+    /// guard is returned that releases the lock when dropped.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::RwLock;
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// assert!(lock.try_write_arc().is_some());
+    /// let reader = lock.read_arc().await;
+    /// assert!(lock.try_write_arc().is_none());
+    /// # })
+    /// ```
+    #[inline]
+    pub fn try_write_arc(self: &Arc<Self>) -> Option<RwLockWriteGuardArc<T>> {
+        if self.raw.try_write() {
+            Some(RwLockWriteGuardArc { lock: self.clone() })
+        } else {
+            None
+        }
+    }
+
+    /// Acquires an owned, reference-counted write lock.
+    ///
+    /// Returns a guard that releases the lock when dropped.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::RwLock;
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let writer = lock.write_arc().await;
+    /// assert!(lock.try_read_arc().is_none());
+    /// # })
+    /// ```
+    #[inline]
+    pub fn write_arc<'a>(self: &'a Arc<Self>) -> WriteArc<'a, T> {
+        WriteArc {
+            raw: self.raw.write(),
+            lock: self,
+        }
     }
 
     /// Returns a mutable reference to the inner value.
@@ -411,6 +477,8 @@ impl<T: ?Sized> RwLock<T> {
     /// assert_eq!(*lock.read().await, 2);
     /// # })
     /// ```
+    #[must_use]
+    #[inline]
     pub fn get_mut(&mut self) -> &mut T {
         unsafe { &mut *self.value.get() }
     }
@@ -433,40 +501,52 @@ impl<T: fmt::Debug + ?Sized> fmt::Debug for RwLock<T> {
 }
 
 impl<T> From<T> for RwLock<T> {
+    #[inline]
     fn from(val: T) -> RwLock<T> {
         RwLock::new(val)
     }
 }
 
 impl<T: Default + ?Sized> Default for RwLock<T> {
+    #[inline]
     fn default() -> RwLock<T> {
         RwLock::new(Default::default())
     }
 }
 
 /// A guard that releases the read lock when dropped.
-pub struct RwLockReadGuard<'a, T: ?Sized>(&'a RwLock<T>);
+#[clippy::has_significant_drop]
+pub struct RwLockReadGuard<'a, T: ?Sized> {
+    /// Reference to underlying locking implementation.
+    /// Doesn't depend on `T`.
+    lock: &'a RawRwLock,
+
+    /// Pointer to the value protected by the lock. Covariant in `T`.
+    value: *const T,
+}
 
 unsafe impl<T: Sync + ?Sized> Send for RwLockReadGuard<'_, T> {}
 unsafe impl<T: Sync + ?Sized> Sync for RwLockReadGuard<'_, T> {}
 
 impl<T: ?Sized> Drop for RwLockReadGuard<'_, T> {
+    #[inline]
     fn drop(&mut self) {
-        // Decrement the number of readers.
-        if self.0.state.fetch_sub(ONE_READER, Ordering::SeqCst) & !WRITER_BIT == ONE_READER {
-            // If this was the last reader, trigger the "no readers" event.
-            self.0.no_readers.notify(1);
+        // SAFETY: we are dropping a read guard.
+        unsafe {
+            self.lock.read_unlock();
         }
     }
 }
 
 impl<T: fmt::Debug + ?Sized> fmt::Debug for RwLockReadGuard<'_, T> {
+    #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Debug::fmt(&**self, f)
     }
 }
 
 impl<T: fmt::Display + ?Sized> fmt::Display for RwLockReadGuard<'_, T> {
+    #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         (**self).fmt(f)
     }
@@ -475,31 +555,119 @@ impl<T: fmt::Display + ?Sized> fmt::Display for RwLockReadGuard<'_, T> {
 impl<T: ?Sized> Deref for RwLockReadGuard<'_, T> {
     type Target = T;
 
+    #[inline]
     fn deref(&self) -> &T {
-        unsafe { &*self.0.value.get() }
+        unsafe { &*self.value }
+    }
+}
+
+/// An owned, reference-counting guard that releases the read lock when dropped.
+#[clippy::has_significant_drop]
+pub struct RwLockReadGuardArc<T> {
+    /// **WARNING**: This doesn't actually point to a `T`!
+    /// It points to a `RwLock<T>`, via a pointer obtained with `Arc::into_raw`.
+    /// We lie for covariance.
+    lock: NonNull<T>,
+}
+
+unsafe impl<T: Send + Sync> Send for RwLockReadGuardArc<T> {}
+unsafe impl<T: Send + Sync> Sync for RwLockReadGuardArc<T> {}
+
+impl<T> RwLockReadGuardArc<T> {
+    /// Constructs the underlying `Arc` back from the underlying `RwLock`.
+    ///
+    /// # Safety
+    ///
+    /// Both the returned `Arc` and the guard will decrement their reference
+    /// counts on drop! So one of the two must be forgotten.
+    #[inline]
+    unsafe fn inner_arc(guard: &Self) -> ManuallyDrop<Arc<RwLock<T>>> {
+        ManuallyDrop::new(Arc::from_raw(guard.lock.as_ptr().cast()))
+    }
+
+    /// Constructs a guard from the underlying `Arc`.
+    ///
+    /// # Safety
+    ///
+    /// A read lock must be acquired before calling this.
+    #[inline]
+    unsafe fn from_arc(arc: Arc<RwLock<T>>) -> Self {
+        let ptr = Arc::into_raw(arc);
+
+        Self {
+            lock: NonNull::new(ptr as *mut RwLock<T> as *mut T).unwrap(),
+        }
+    }
+}
+
+impl<T> Drop for RwLockReadGuardArc<T> {
+    #[inline]
+    fn drop(&mut self) {
+        // SAFETY: we are in `drop`, decrementing the reference count
+        // on purpose.
+        // We hold a read lock on the `RwLock`.
+        unsafe {
+            let arc = ManuallyDrop::into_inner(Self::inner_arc(self));
+            arc.raw.read_unlock();
+        }
+    }
+}
+
+impl<T: fmt::Debug> fmt::Debug for RwLockReadGuardArc<T> {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&**self, f)
+    }
+}
+
+impl<T: fmt::Display> fmt::Display for RwLockReadGuardArc<T> {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        (**self).fmt(f)
+    }
+}
+
+impl<T> Deref for RwLockReadGuardArc<T> {
+    type Target = T;
+
+    #[inline]
+    fn deref(&self) -> &T {
+        // SAFETY: we use `ManuallyDrop` to avoid double-drop.
+        // We hold a read lock on the `RwLock`.
+        unsafe {
+            let arc = Self::inner_arc(self);
+            &*arc.value.get()
+        }
     }
 }
 
 /// A guard that releases the upgradable read lock when dropped.
+#[clippy::has_significant_drop]
 pub struct RwLockUpgradableReadGuard<'a, T: ?Sized> {
-    reader: RwLockReadGuard<'a, T>,
-    reserved: MutexGuard<'a, ()>,
+    /// Reference to underlying locking implementation.
+    /// Doesn't depend on `T`.
+    /// This guard holds a lock on the witer mutex!
+    lock: &'a RawRwLock,
+
+    /// Pointer to the value protected by the lock. Invariant in `T`
+    /// as the upgradable lock could provide write access.
+    value: *mut T,
+}
+
+impl<'a, T: ?Sized> Drop for RwLockUpgradableReadGuard<'a, T> {
+    #[inline]
+    fn drop(&mut self) {
+        // SAFETY: we are dropping an upgradable read guard.
+        unsafe {
+            self.lock.upgradable_read_unlock();
+        }
+    }
 }
 
 unsafe impl<T: Send + Sync + ?Sized> Send for RwLockUpgradableReadGuard<'_, T> {}
 unsafe impl<T: Sync + ?Sized> Sync for RwLockUpgradableReadGuard<'_, T> {}
 
 impl<'a, T: ?Sized> RwLockUpgradableReadGuard<'a, T> {
-    /// Converts this guard into a writer guard.
-    fn into_writer(self) -> RwLockWriteGuard<'a, T> {
-        let writer = RwLockWriteGuard {
-            writer: RwLockWriteGuardInner(self.reader.0),
-            reserved: self.reserved,
-        };
-        mem::forget(self.reader);
-        writer
-    }
-
     /// Downgrades into a regular reader guard.
     ///
     /// # Examples
@@ -520,8 +688,19 @@ impl<'a, T: ?Sized> RwLockUpgradableReadGuard<'a, T> {
     /// assert!(lock.try_upgradable_read().is_some());
     /// # })
     /// ```
+    #[inline]
     pub fn downgrade(guard: Self) -> RwLockReadGuard<'a, T> {
-        guard.reader
+        let upgradable = ManuallyDrop::new(guard);
+
+        // SAFETY: `guard` is an upgradable read lock.
+        unsafe {
+            upgradable.lock.downgrade_upgradable_read();
+        };
+
+        RwLockReadGuard {
+            lock: upgradable.lock,
+            value: upgradable.value,
+        }
     }
 
     /// Attempts to upgrade into a write lock.
@@ -549,16 +728,17 @@ impl<'a, T: ?Sized> RwLockUpgradableReadGuard<'a, T> {
     /// let writer = RwLockUpgradableReadGuard::try_upgrade(reader).unwrap();
     /// # })
     /// ```
+    #[inline]
     pub fn try_upgrade(guard: Self) -> Result<RwLockWriteGuard<'a, T>, Self> {
         // If there are no readers, grab the write lock.
-        if guard
-            .reader
-            .0
-            .state
-            .compare_and_swap(ONE_READER, WRITER_BIT, Ordering::AcqRel)
-            == ONE_READER
-        {
-            Ok(guard.into_writer())
+        // SAFETY: `guard` is an upgradable read guard
+        if unsafe { guard.lock.try_upgrade() } {
+            let reader = ManuallyDrop::new(guard);
+
+            Ok(RwLockWriteGuard {
+                lock: reader.lock,
+                value: reader.value,
+            })
         } else {
             Err(guard)
         }
@@ -581,40 +761,27 @@ impl<'a, T: ?Sized> RwLockUpgradableReadGuard<'a, T> {
     /// *writer = 2;
     /// # })
     /// ```
-    pub async fn upgrade(guard: Self) -> RwLockWriteGuard<'a, T> {
-        // Set `WRITER_BIT` and decrement the number of readers at the same time.
-        guard
-            .reader
-            .0
-            .state
-            .fetch_sub(ONE_READER - WRITER_BIT, Ordering::SeqCst);
+    #[inline]
+    pub fn upgrade(guard: Self) -> Upgrade<'a, T> {
+        let reader = ManuallyDrop::new(guard);
 
-        // Convert into a write guard that unsets `WRITER_BIT` in case this future is canceled.
-        let guard = guard.into_writer();
-
-        // If there are readers, we need to wait for them to finish.
-        while guard.writer.0.state.load(Ordering::SeqCst) != WRITER_BIT {
-            // Start listening for "no readers" events.
-            let listener = guard.writer.0.no_readers.listen();
-
-            // Check again if there are readers.
-            if guard.writer.0.state.load(Ordering::Acquire) != WRITER_BIT {
-                // Wait for the readers to finish.
-                listener.await;
-            }
+        Upgrade {
+            // SAFETY: `reader` is an upgradable read guard
+            raw: unsafe { reader.lock.upgrade() },
+            value: reader.value,
         }
-
-        guard
     }
 }
 
 impl<T: fmt::Debug + ?Sized> fmt::Debug for RwLockUpgradableReadGuard<'_, T> {
+    #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Debug::fmt(&**self, f)
     }
 }
 
 impl<T: fmt::Display + ?Sized> fmt::Display for RwLockUpgradableReadGuard<'_, T> {
+    #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         (**self).fmt(f)
     }
@@ -623,30 +790,197 @@ impl<T: fmt::Display + ?Sized> fmt::Display for RwLockUpgradableReadGuard<'_, T>
 impl<T: ?Sized> Deref for RwLockUpgradableReadGuard<'_, T> {
     type Target = T;
 
+    #[inline]
     fn deref(&self) -> &T {
-        unsafe { &*self.reader.0.value.get() }
+        unsafe { &*self.value }
     }
 }
 
-struct RwLockWriteGuardInner<'a, T: ?Sized>(&'a RwLock<T>);
+/// An owned, reference-counting guard that releases the upgradable read lock when dropped.
+#[clippy::has_significant_drop]
+pub struct RwLockUpgradableReadGuardArc<T: ?Sized> {
+    /// We want invariance, so no need for pointer tricks.
+    lock: Arc<RwLock<T>>,
+}
 
-impl<T: ?Sized> Drop for RwLockWriteGuardInner<'_, T> {
+impl<T: ?Sized> Drop for RwLockUpgradableReadGuardArc<T> {
+    #[inline]
     fn drop(&mut self) {
-        // Unset `WRITER_BIT`.
-        self.0.state.fetch_and(!WRITER_BIT, Ordering::SeqCst);
-        // Trigger the "no writer" event.
-        self.0.no_writer.notify(1);
+        // SAFETY: we are dropping an upgradable read guard.
+        unsafe {
+            self.lock.raw.upgradable_read_unlock();
+        }
+    }
+}
+
+unsafe impl<T: Send + Sync + ?Sized> Send for RwLockUpgradableReadGuardArc<T> {}
+unsafe impl<T: Send + Sync + ?Sized> Sync for RwLockUpgradableReadGuardArc<T> {}
+
+impl<T: fmt::Debug + ?Sized> fmt::Debug for RwLockUpgradableReadGuardArc<T> {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&**self, f)
+    }
+}
+
+impl<T: fmt::Display + ?Sized> fmt::Display for RwLockUpgradableReadGuardArc<T> {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        (**self).fmt(f)
+    }
+}
+
+impl<T: ?Sized> Deref for RwLockUpgradableReadGuardArc<T> {
+    type Target = T;
+
+    #[inline]
+    fn deref(&self) -> &T {
+        unsafe { &*self.lock.value.get() }
+    }
+}
+
+impl<T> RwLockUpgradableReadGuardArc<T> {
+    /// Downgrades into a regular reader guard.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::{RwLock, RwLockUpgradableReadGuardArc};
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let reader = lock.upgradable_read_arc().await;
+    /// assert_eq!(*reader, 1);
+    ///
+    /// assert!(lock.try_upgradable_read_arc().is_none());
+    ///
+    /// let reader = RwLockUpgradableReadGuardArc::downgrade(reader);
+    ///
+    /// assert!(lock.try_upgradable_read_arc().is_some());
+    /// # })
+    /// ```
+    #[inline]
+    pub fn downgrade(guard: Self) -> RwLockReadGuardArc<T> {
+        // SAFETY: we hold an upgradable read lock, which we are downgrading.
+        unsafe {
+            guard.lock.raw.downgrade_upgradable_read();
+        }
+
+        // SAFETY: we just downgraded to a read lock.
+        unsafe { RwLockReadGuardArc::from_arc(Self::into_arc(guard)) }
+    }
+}
+
+impl<T: ?Sized> RwLockUpgradableReadGuardArc<T> {
+    /// Consumes the lock (without dropping) and returns the underlying `Arc`.
+    #[inline]
+    fn into_arc(guard: Self) -> Arc<RwLock<T>> {
+        let guard = ManuallyDrop::new(guard);
+        // SAFETY: `guard` is not used after this
+        unsafe { ptr::read(&guard.lock) }
+    }
+
+    /// Attempts to upgrade into a write lock.
+    ///
+    /// If a write lock could not be acquired at this time, then [`None`] is returned. Otherwise,
+    /// an upgraded guard is returned that releases the write lock when dropped.
+    ///
+    /// This function can only fail if there are other active read locks.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::{RwLock, RwLockUpgradableReadGuardArc};
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let reader = lock.upgradable_read_arc().await;
+    /// assert_eq!(*reader, 1);
+    ///
+    /// let reader2 = lock.read_arc().await;
+    /// let reader = RwLockUpgradableReadGuardArc::try_upgrade(reader).unwrap_err();
+    ///
+    /// drop(reader2);
+    /// let writer = RwLockUpgradableReadGuardArc::try_upgrade(reader).unwrap();
+    /// # })
+    /// ```
+    #[inline]
+    pub fn try_upgrade(guard: Self) -> Result<RwLockWriteGuardArc<T>, Self> {
+        // SAFETY: We hold an upgradable read guard.
+        if unsafe { guard.lock.raw.try_upgrade() } {
+            Ok(RwLockWriteGuardArc {
+                lock: Self::into_arc(guard),
+            })
+        } else {
+            Err(guard)
+        }
+    }
+
+    /// Upgrades into a write lock.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::{RwLock, RwLockUpgradableReadGuardArc};
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let reader = lock.upgradable_read_arc().await;
+    /// assert_eq!(*reader, 1);
+    ///
+    /// let mut writer = RwLockUpgradableReadGuardArc::upgrade(reader).await;
+    /// *writer = 2;
+    /// # })
+    /// ```
+    #[inline]
+    pub fn upgrade(guard: Self) -> UpgradeArc<T> {
+        // We need to do some ugly lying about lifetimes;
+        // See the comment on the `raw` field of `ArcUpgrade`
+        // for an explanation.
+
+        // SAFETY: we hold an upgradable read guard.
+        let raw: RawUpgrade<'_> = unsafe { guard.lock.raw.upgrade() };
+
+        // SAFETY: see above explanation.
+        let raw: RawUpgrade<'static> = unsafe { mem::transmute(raw) };
+
+        UpgradeArc {
+            raw: ManuallyDrop::new(raw),
+            lock: ManuallyDrop::new(Self::into_arc(guard)),
+        }
     }
 }
 
 /// A guard that releases the write lock when dropped.
+#[clippy::has_significant_drop]
 pub struct RwLockWriteGuard<'a, T: ?Sized> {
-    writer: RwLockWriteGuardInner<'a, T>,
-    reserved: MutexGuard<'a, ()>,
+    /// Reference to underlying locking implementation.
+    /// Doesn't depend on `T`.
+    /// This guard holds a lock on the witer mutex!
+    lock: &'a RawRwLock,
+
+    /// Pointer to the value protected by the lock. Invariant in `T`.
+    value: *mut T,
 }
 
 unsafe impl<T: Send + ?Sized> Send for RwLockWriteGuard<'_, T> {}
 unsafe impl<T: Sync + ?Sized> Sync for RwLockWriteGuard<'_, T> {}
+
+impl<'a, T: ?Sized> Drop for RwLockWriteGuard<'a, T> {
+    #[inline]
+    fn drop(&mut self) {
+        // SAFETY: we are dropping a write lock
+        unsafe {
+            self.lock.write_unlock();
+        }
+    }
+}
 
 impl<'a, T: ?Sized> RwLockWriteGuard<'a, T> {
     /// Downgrades into a regular reader guard.
@@ -670,21 +1004,19 @@ impl<'a, T: ?Sized> RwLockWriteGuard<'a, T> {
     /// assert!(lock.try_read().is_some());
     /// # })
     /// ```
+    #[inline]
     pub fn downgrade(guard: Self) -> RwLockReadGuard<'a, T> {
-        // Atomically downgrade state.
-        guard
-            .writer
-            .0
-            .state
-            .fetch_add(ONE_READER - WRITER_BIT, Ordering::SeqCst);
+        let write = ManuallyDrop::new(guard);
 
-        // Trigger the "no writer" event.
-        guard.writer.0.no_writer.notify(1);
+        // SAFETY: `write` is a write guard
+        unsafe {
+            write.lock.downgrade_write();
+        }
 
-        // Convert into a read guard and return.
-        let new_guard = RwLockReadGuard(guard.writer.0);
-        mem::forget(guard.writer); // `RwLockWriteGuardInner::drop()` should not be called!
-        new_guard
+        RwLockReadGuard {
+            lock: write.lock,
+            value: write.value,
+        }
     }
 
     /// Downgrades into an upgradable reader guard.
@@ -711,31 +1043,31 @@ impl<'a, T: ?Sized> RwLockWriteGuard<'a, T> {
     /// assert!(RwLockUpgradableReadGuard::try_upgrade(reader).is_ok())
     /// # })
     /// ```
+    #[inline]
     pub fn downgrade_to_upgradable(guard: Self) -> RwLockUpgradableReadGuard<'a, T> {
-        // Atomically downgrade state.
-        guard
-            .writer
-            .0
-            .state
-            .fetch_add(ONE_READER - WRITER_BIT, Ordering::SeqCst);
+        let write = ManuallyDrop::new(guard);
 
-        // Convert into an upgradable read guard and return.
-        let new_guard = RwLockUpgradableReadGuard {
-            reader: RwLockReadGuard(guard.writer.0),
-            reserved: guard.reserved,
-        };
-        mem::forget(guard.writer); // `RwLockWriteGuardInner::drop()` should not be called!
-        new_guard
+        // SAFETY: `write` is a write guard
+        unsafe {
+            write.lock.downgrade_to_upgradable();
+        }
+
+        RwLockUpgradableReadGuard {
+            lock: write.lock,
+            value: write.value,
+        }
     }
 }
 
 impl<T: fmt::Debug + ?Sized> fmt::Debug for RwLockWriteGuard<'_, T> {
+    #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Debug::fmt(&**self, f)
     }
 }
 
 impl<T: fmt::Display + ?Sized> fmt::Display for RwLockWriteGuard<'_, T> {
+    #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         (**self).fmt(f)
     }
@@ -744,13 +1076,146 @@ impl<T: fmt::Display + ?Sized> fmt::Display for RwLockWriteGuard<'_, T> {
 impl<T: ?Sized> Deref for RwLockWriteGuard<'_, T> {
     type Target = T;
 
+    #[inline]
     fn deref(&self) -> &T {
-        unsafe { &*self.writer.0.value.get() }
+        unsafe { &*self.value }
     }
 }
 
 impl<T: ?Sized> DerefMut for RwLockWriteGuard<'_, T> {
+    #[inline]
     fn deref_mut(&mut self) -> &mut T {
-        unsafe { &mut *self.writer.0.value.get() }
+        unsafe { &mut *self.value }
+    }
+}
+
+/// An owned, reference-counted guard that releases the write lock when dropped.
+#[clippy::has_significant_drop]
+pub struct RwLockWriteGuardArc<T: ?Sized> {
+    lock: Arc<RwLock<T>>,
+}
+
+unsafe impl<T: Send + Sync + ?Sized> Send for RwLockWriteGuardArc<T> {}
+unsafe impl<T: Send + Sync + ?Sized> Sync for RwLockWriteGuardArc<T> {}
+
+impl<T: ?Sized> Drop for RwLockWriteGuardArc<T> {
+    #[inline]
+    fn drop(&mut self) {
+        // SAFETY: we are dropping a write lock.
+        unsafe {
+            self.lock.raw.write_unlock();
+        }
+    }
+}
+
+impl<T> RwLockWriteGuardArc<T> {
+    /// Downgrades into a regular reader guard.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::{RwLock, RwLockWriteGuardArc};
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let mut writer = lock.write_arc().await;
+    /// *writer += 1;
+    ///
+    /// assert!(lock.try_read_arc().is_none());
+    ///
+    /// let reader = RwLockWriteGuardArc::downgrade(writer);
+    /// assert_eq!(*reader, 2);
+    ///
+    /// assert!(lock.try_read_arc().is_some());
+    /// # })
+    /// ```
+    #[inline]
+    pub fn downgrade(guard: Self) -> RwLockReadGuardArc<T> {
+        // SAFETY: `write` is a write guard
+        unsafe {
+            guard.lock.raw.downgrade_write();
+        }
+
+        // SAFETY: we just downgraded to a read lock
+        unsafe { RwLockReadGuardArc::from_arc(Self::into_arc(guard)) }
+    }
+}
+
+impl<T: ?Sized> RwLockWriteGuardArc<T> {
+    /// Consumes the lock (without dropping) and returns the underlying `Arc`.
+    #[inline]
+    fn into_arc(guard: Self) -> Arc<RwLock<T>> {
+        let guard = ManuallyDrop::new(guard);
+        // SAFETY: `guard` is not used after this
+        unsafe { ptr::read(&guard.lock) }
+    }
+
+    /// Downgrades into an upgradable reader guard.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # futures_lite::future::block_on(async {
+    /// use std::sync::Arc;
+    /// use async_lock::{RwLock, RwLockUpgradableReadGuardArc, RwLockWriteGuardArc};
+    ///
+    /// let lock = Arc::new(RwLock::new(1));
+    ///
+    /// let mut writer = lock.write_arc().await;
+    /// *writer += 1;
+    ///
+    /// assert!(lock.try_read_arc().is_none());
+    ///
+    /// let reader = RwLockWriteGuardArc::downgrade_to_upgradable(writer);
+    /// assert_eq!(*reader, 2);
+    ///
+    /// assert!(lock.try_write_arc().is_none());
+    /// assert!(lock.try_read_arc().is_some());
+    ///
+    /// assert!(RwLockUpgradableReadGuardArc::try_upgrade(reader).is_ok())
+    /// # })
+    /// ```
+    #[inline]
+    pub fn downgrade_to_upgradable(guard: Self) -> RwLockUpgradableReadGuardArc<T> {
+        // SAFETY: `guard` is a write guard
+        unsafe {
+            guard.lock.raw.downgrade_to_upgradable();
+        }
+
+        RwLockUpgradableReadGuardArc {
+            lock: Self::into_arc(guard),
+        }
+    }
+}
+
+impl<T: fmt::Debug + ?Sized> fmt::Debug for RwLockWriteGuardArc<T> {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&**self, f)
+    }
+}
+
+impl<T: fmt::Display + ?Sized> fmt::Display for RwLockWriteGuardArc<T> {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        (**self).fmt(f)
+    }
+}
+
+impl<T: ?Sized> Deref for RwLockWriteGuardArc<T> {
+    type Target = T;
+
+    #[inline]
+    fn deref(&self) -> &T {
+        unsafe { &*self.lock.value.get() }
+    }
+}
+
+impl<T: ?Sized> DerefMut for RwLockWriteGuardArc<T> {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut T {
+        unsafe { &mut *self.lock.value.get() }
     }
 }

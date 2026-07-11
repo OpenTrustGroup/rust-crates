@@ -1,9 +1,9 @@
 use futures_core::task::{Context, Poll};
-#[cfg(feature = "read_initializer")]
-use futures_io::Initializer;
 use futures_io::{AsyncBufRead, AsyncRead, AsyncSeek, AsyncWrite, IoSlice, IoSliceMut, SeekFrom};
+use std::boxed::Box;
 use std::io;
 use std::pin::Pin;
+use std::vec::Vec;
 
 /// A `Cursor` wraps an in-memory buffer and provides it with a
 /// [`AsyncSeek`] implementation.
@@ -159,12 +159,6 @@ where
 }
 
 impl<T: AsRef<[u8]> + Unpin> AsyncRead for Cursor<T> {
-    #[cfg(feature = "read_initializer")]
-    #[inline]
-    unsafe fn initializer(&self) -> Initializer {
-        io::Read::initializer(&self.inner)
-    }
-
     fn poll_read(
         mut self: Pin<&mut Self>,
         _cx: &mut Context<'_>,

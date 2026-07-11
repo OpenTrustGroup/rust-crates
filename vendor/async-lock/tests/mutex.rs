@@ -1,8 +1,19 @@
+mod common;
+
 use std::sync::Arc;
+#[cfg(not(target_family = "wasm"))]
 use std::thread;
 
 use async_lock::Mutex;
 use futures_lite::future;
+
+use common::check_yields_when_contended;
+
+#[cfg(target_family = "wasm")]
+use wasm_bindgen_test::wasm_bindgen_test as test;
+
+#[cfg(target_family = "wasm")]
+wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 
 #[test]
 fn smoke() {
@@ -32,6 +43,7 @@ fn get_mut() {
     assert_eq!(m.into_inner(), 20);
 }
 
+#[cfg(not(target_family = "wasm"))]
 #[test]
 fn contention() {
     future::block_on(async {
@@ -62,4 +74,22 @@ fn contention() {
         let lock = mutex.lock().await;
         assert_eq!(num_tasks, *lock);
     });
+}
+
+#[test]
+fn lifetime() {
+    // Show that the future keeps the mutex alive.
+    let _fut = {
+        let mutex = Arc::new(Mutex::new(0i32));
+        mutex.lock_arc()
+    };
+}
+
+#[test]
+fn yields_when_contended() {
+    let m = Mutex::new(());
+    check_yields_when_contended(m.try_lock().unwrap(), m.lock());
+
+    let m = Arc::new(m);
+    check_yields_when_contended(m.try_lock_arc().unwrap(), m.lock_arc());
 }

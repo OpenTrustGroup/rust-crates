@@ -1,5 +1,8 @@
-use pin_project::pin_project;
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
 use std::marker::PhantomPinned;
+
+use pin_project::pin_project;
 
 #[pin_project]
 struct S<T> {

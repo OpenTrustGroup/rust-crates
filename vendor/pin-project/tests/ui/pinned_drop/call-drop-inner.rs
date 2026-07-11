@@ -1,5 +1,8 @@
-use pin_project::{pin_project, pinned_drop};
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
 use std::pin::Pin;
+
+use pin_project::{pin_project, pinned_drop};
 
 #[pin_project(PinnedDrop)]
 struct Struct {

@@ -1,11 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
 mod argument {
-    use pin_project::{pin_project, pinned_drop};
     use std::pin::Pin;
+
+    use pin_project::{pin_project, pinned_drop};
 
     #[pin_project(PinnedDrop)]
     struct UnexpectedArg1(());
 
-    #[pinned_drop(foo)] //~ ERROR unexpected token
+    #[pinned_drop(foo)] //~ ERROR unexpected argument
     impl PinnedDrop for UnexpectedArg1 {
         fn drop(self: Pin<&mut Self>) {}
     }
@@ -128,8 +131,9 @@ mod assoc_item {
 }
 
 mod method {
-    use pin_project::{pin_project, pinned_drop};
     use std::pin::Pin;
+
+    use pin_project::{pin_project, pinned_drop};
 
     #[pin_project(PinnedDrop)]
     struct RetUnit(());
@@ -200,7 +204,7 @@ mod method {
 
     #[pinned_drop]
     impl PinnedDrop for InvalidName {
-        fn pinned_drop(self: Pin<&mut Self>) {} //~ ERROR method `pinned_drop` is not a member of trait `PinnedDrop
+        fn pinned_drop(self: Pin<&mut Self>) {} //~ ERROR method `pinned_drop` is not a member of trait `PinnedDrop`
     }
 }
 

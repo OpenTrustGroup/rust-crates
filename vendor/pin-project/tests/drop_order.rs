@@ -1,9 +1,10 @@
-#![warn(rust_2018_idioms, single_use_lifetimes)]
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 
 // Refs: https://doc.rust-lang.org/reference/destructors.html
 
-use pin_project::pin_project;
 use std::{cell::Cell, pin::Pin, thread};
+
+use pin_project::pin_project;
 
 struct D<'a>(&'a Cell<usize>, usize);
 
@@ -38,14 +39,12 @@ struct TupleUnpinned<'a>(D<'a>, D<'a>);
 
 #[pin_project(project_replace = EnumProj)]
 enum Enum<'a> {
-    #[allow(dead_code)] // false positive that fixed in Rust 1.38
     StructPinned {
         #[pin]
         f1: D<'a>,
         #[pin]
         f2: D<'a>,
     },
-    #[allow(dead_code)] // false positive that fixed in Rust 1.38
     StructUnpinned {
         f1: D<'a>,
         f2: D<'a>,

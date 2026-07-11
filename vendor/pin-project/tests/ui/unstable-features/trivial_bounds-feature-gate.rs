@@ -1,4 +1,6 @@
-// NB: If you change this test, change 'trivial_bounds.rs' at the same time.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+// Note: If you change this test, change 'trivial_bounds.rs' at the same time.
 
 mod phantom_pinned {
     use std::marker::{PhantomData, PhantomPinned};

@@ -1,9 +1,10 @@
-#![warn(rust_2018_idioms, single_use_lifetimes)]
+// SPDX-License-Identifier: Apache-2.0 OR MIT
 
 // Refs: https://doc.rust-lang.org/reference/destructors.html
 
-use pin_project_lite::pin_project;
 use std::{cell::Cell, panic, pin::Pin, thread};
+
+use pin_project_lite::pin_project;
 
 struct D<'a>(&'a Cell<usize>, usize);
 
@@ -128,7 +129,7 @@ fn project_replace_panic() {
         fn drop(&mut self) {
             *self.0 = true;
             if self.1 {
-                panic!()
+                panic!();
             }
         }
     }

@@ -1,7 +1,11 @@
-error[E0277]: the trait bound `Struct: PinnedDrop` is not satisfied
- --> $DIR/forget-pinned-drop-impl.rs:3:15
+error[E0277]: the trait bound `Struct: _pin_project::__private::PinnedDrop` is not satisfied
+ --> tests/ui/pinned_drop/forget-pinned-drop-impl.rs:5:15
   |
-3 | #[pin_project(PinnedDrop)] //~ ERROR E0277
-  |               ^^^^^^^^^^ the trait `PinnedDrop` is not implemented for `Struct`
+5 | #[pin_project(PinnedDrop)] //~ ERROR E0277
+  |               ^^^^^^^^^^ unsatisfied trait bound
   |
-  = note: required by `pin_project::__private::PinnedDrop::drop`
+help: the trait `_pin_project::__private::PinnedDrop` is not implemented for `Struct`
+ --> tests/ui/pinned_drop/forget-pinned-drop-impl.rs:6:1
+  |
+6 | struct Struct {
+  | ^^^^^^^^^^^^^

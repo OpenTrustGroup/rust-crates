@@ -1,0 +1,167 @@
+# Copyright 2026 Open Trust Group. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+# Seed manifest for the modern third-party rust crate pool, regenerated into a
+# single cargo-gnaw facade by `fx update-rustc-third-party` (cargo vendor + cargo-gnaw
+# -> BUILD.gn), matching upstream Fuchsia's //third_party/rust_crates shape.
+# Version requirements are caret/minimum (like upstream), so cargo unifies each
+# major to the newest compatible version and coexisting majors resolve to
+# versioned targets; Cargo.lock freezes the resolved closure. The [gn.package]
+# build-script cfg blocks below the [dependencies] are filled in by the
+# regeneration command.
+
+[package]
+name = "rust-crates-fuchsia"
+version = "0.0.0"
+edition = "2018"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+# Own workspace; keep the legacy rustc_deps tree and vendored sources out of it.
+[workspace]
+exclude = ["rustc_deps", "vendor", "ask2patch", "compat"]
+
+[dependencies]
+anyhow = { version = "1.0.38", features = ["std"] }
+argh = { version = "0.1.5", default-features = false }
+argh_derive = { version = "0.1.5", default-features = false }
+argh_shared = { version = "0.1.5", default-features = false }
+async-lock = { version = "2.3.0", default-features = false }
+async-trait = { version = "0.1.51", default-features = false }
+bincode = { version = "1.1.1", default-features = false }
+cfg-if = { version = "1.0.0", default-features = false }
+crossbeam-queue = { version = "0.3.12", default-features = false, features = ["alloc", "std"] }
+crossbeam-utils = { version = "0.8.21", default-features = false, features = ["std"] }
+either = { version = "1.5.0", default-features = false }
+event-listener = { version = "2.5.1", default-features = false }
+futures = { version = "0.3.31", default-features = false, features = ["alloc", "async-await", "executor", "std"] }
+futures-channel = { version = "0.3.31", default-features = false, features = ["alloc", "sink", "std"] }
+futures-core = { version = "0.3.31", default-features = false, features = ["alloc", "std"] }
+futures-executor = { version = "0.3.31", default-features = false, features = ["std"] }
+futures-io = { version = "0.3.31", default-features = false, features = ["std"] }
+futures-macro = { version = "0.3.31", default-features = false }
+futures-sink = { version = "0.3.31", default-features = false, features = ["alloc", "std"] }
+futures-task = { version = "0.3.31", default-features = false, features = ["alloc", "std"] }
+futures-util = { version = "0.3.31", default-features = false, features = ["alloc", "async-await", "async-await-macro", "channel", "io", "memchr", "sink", "slab", "std"] }
+getrandom = { version = "0.2.2", default-features = false, features = ["std"] }
+heck = { version = "0.3.1", default-features = false }
+lazy_static = { version = "1.4.0", default-features = false }
+libc = { version = "0.2.101", features = ["extra_traits", "std"] }
+log = { version = "0.4.11", default-features = false, features = ["std"] }
+matches = { version = "0.1.8", default-features = false }
+once_cell = { version = "1.5.2", features = ["alloc", "std"] }
+pin-project = { version = "1.0.4", default-features = false }
+pin-project-internal = { version = "1.0.4", default-features = false }
+pin-project-lite = { version = "0.2.6", default-features = false }
+pin-utils = { version = "0.1.0", default-features = false }
+ppv-lite86 = { version = "0.2.10", features = ["std"] }
+proc-macro-hack = { version = "0.5.19", default-features = false }
+proc-macro-nested = { version = "0.1.7", default-features = false }
+proc-macro2 = { version = "1.0", features = ["proc-macro", "span-locations"] }
+quote = { version = "1.0", features = ["proc-macro"] }
+rand = { version = "0.8.4", features = ["alloc", "getrandom", "std", "std_rng"] }
+rand_chacha = { version = "0.3.1", default-features = false, features = ["std"] }
+rand_core = { version = "0.6.3", default-features = false, features = ["alloc", "getrandom", "std"] }
+serde = { version = "1.0.116", features = ["derive", "std"] }
+serde_derive = { version = "1.0.116" }
+slab = { version = "0.4.2", default-features = false }
+static_assertions = { version = "1.1.0", default-features = false }
+syn = { version = "1.0.74", features = ["clone-impls", "derive", "extra-traits", "full", "parsing", "printing", "proc-macro", "quote", "visit", "visit-mut"] }
+thiserror = { version = "1.0.23", default-features = false }
+thiserror-impl = { version = "1.0.23", default-features = false }
+unicode-segmentation = { version = "1.2.1", default-features = false }
+unicode-xid = { version = "0.2.0" }
+byteorder = { version = "1.3.1", features = ["i128", "std"] }
+memchr = { version = "2.4.0", features = ["std", "use_std"] }
+
+# cargo-gnaw host-tool build closure.
+cargo_metadata = "=0.18.1"
+semver = "1.0"
+serde_json = "1.0"
+tempfile = "3"
+toml = "0.5"
+
+# zenoh (mirrors/zenoh) portable-crate dependency closure.
+const_format = "0.2"
+hashbrown = "0.16"
+keyed-set = "1.1"
+schemars = { version = "1.1", features = ["either1"] }
+token-cell = { version = "2.0", default-features = false }
+tracing = "0.1"
+uhlc = { version = "0.8", default-features = false }
+
+# Build-script cfgs, regenerated by `fx update-rustc-third-party` from a real
+# host `cargo build -vv` (cargo:rustc-cfg= lines). gnaw's own deps build
+# in the host toolchain, so host cfgs apply; target crates emit only
+# OS-agnostic cfgs. Crates whose build script emits no cfg get empty
+# rustflags.
+
+[gn.package.ahash."0.8.12"]
+rustflags = ["--cfg=specialize", "--cfg=folded_multiply"]
+
+[gn.package.anyhow."1.0.103"]
+rustflags = ["--cfg=error_generic_member_access"]
+
+[gn.package.camino."1.2.4"]
+rustflags = ["--cfg=try_reserve_2", "--cfg=path_buf_deref_mut", "--cfg=os_str_bytes", "--cfg=absolute_path", "--cfg=os_string_pathbuf_leak", "--cfg=path_add_extension", "--cfg=pathbuf_const_new"]
+
+[gn.package.crossbeam-utils."0.8.22"]
+rustflags = []
+
+[gn.package.getrandom."0.4.3"]
+rustflags = []
+
+[gn.package.libc."0.2.186"]
+rustflags = ["--cfg=freebsd12"]
+
+[gn.package.paste."1.0.15"]
+rustflags = []
+
+[gn.package.portable-atomic."1.13.1"]
+rustflags = []
+
+[gn.package.proc-macro-hack."0.5.20+deprecated"]
+rustflags = []
+
+[gn.package.proc-macro-nested."0.1.7"]
+rustflags = []
+env_vars = ["PATH_SEPARATOR=/"]
+
+[gn.package.proc-macro2."1.0.106"]
+rustflags = ["--cfg=span_locations", "--cfg=wrap_proc_macro", "--cfg=proc_macro_span", "--cfg=proc_macro_span_location", "--cfg=proc_macro_span_file"]
+
+[gn.package.quote."1.0.46"]
+rustflags = []
+
+[gn.package.ref-cast."1.0.25"]
+rustflags = []
+
+[gn.package.rustix."1.1.4"]
+rustflags = ["--cfg=static_assertions", "--cfg=lower_upper_exp_for_non_zero", "--cfg=rustc_diagnostics", "--cfg=linux_raw_dep", "--cfg=linux_raw", "--cfg=linux_like", "--cfg=linux_kernel"]
+
+[gn.package.rustversion."1.0.23"]
+rustflags = []
+
+[gn.package.serde."1.0.228"]
+rustflags = ["--cfg=if_docsrs_then_no_serde_core"]
+
+[gn.package.serde_core."1.0.228"]
+rustflags = []
+
+[gn.package.serde_json."1.0.150"]
+rustflags = ["--cfg=fast_arithmetic=\\\"64\\\""]
+
+[gn.package.syn."1.0.109"]
+rustflags = []
+
+[gn.package.thiserror."1.0.69"]
+rustflags = ["--cfg=error_generic_member_access"]
+
+[gn.package.zerocopy."0.8.54"]
+rustflags = []
+
+[gn.package.zmij."1.0.21"]
+rustflags = []

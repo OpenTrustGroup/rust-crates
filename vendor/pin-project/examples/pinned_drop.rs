@@ -1,9 +1,12 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
 // See ./pinned_drop-expanded.rs for generated code.
 
 #![allow(dead_code)]
 
-use pin_project::{pin_project, pinned_drop};
 use std::pin::Pin;
+
+use pin_project::{pin_project, pinned_drop};
 
 #[pin_project(PinnedDrop)]
 pub struct Struct<'a, T> {

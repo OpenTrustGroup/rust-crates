@@ -1,12 +1,13 @@
-#![warn(rust_2018_idioms, single_use_lifetimes)]
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+use std::pin::Pin;
 
 use pin_project::{pin_project, pinned_drop};
-use std::pin::Pin;
 
 #[test]
 fn safe_project() {
     #[pin_project(PinnedDrop)]
-    pub struct Struct<'a> {
+    struct Struct<'a> {
         was_dropped: &'a mut bool,
         #[pin]
         field: u8,
@@ -27,7 +28,7 @@ fn safe_project() {
 #[test]
 fn self_call() {
     #[pin_project(PinnedDrop)]
-    pub struct S<T>(T);
+    struct S<T>(T);
 
     trait Trait {
         fn self_ref(&self) {}
@@ -55,8 +56,8 @@ fn self_call() {
 #[test]
 fn self_ty() {
     #[pin_project(PinnedDrop)]
-    pub struct Struct {
-        pub f: (),
+    struct Struct {
+        f: (),
     }
 
     #[pinned_drop]
@@ -69,15 +70,15 @@ fn self_ty() {
 
             // pat
             match *self {
-                Self { f: _ } => {}
+                Self { f: () } => {}
             }
-            if let Self { f: _ } = *self {}
-            let Self { f: _ } = *self;
+            if let Self { f: () } = *self {}
+            let Self { f: () } = *self;
         }
     }
 
     #[pin_project(PinnedDrop)]
-    pub struct TupleStruct(());
+    struct TupleStruct(());
 
     #[pinned_drop]
     impl PinnedDrop for TupleStruct {
@@ -88,15 +89,15 @@ fn self_ty() {
 
             // pat
             match *self {
-                Self(_) => {}
+                Self(()) => {}
             }
-            if let Self(_) = *self {}
-            let Self(_) = *self;
+            if let Self(()) = *self {}
+            let Self(()) = *self;
         }
     }
 
     #[pin_project(PinnedDrop, project = EnumProj, project_ref = EnumProjRef)]
-    pub enum Enum {
+    enum Enum {
         Struct { f: () },
         Tuple(()),
         Unit,
@@ -112,12 +113,10 @@ fn self_ty() {
 
             // pat
             match *self {
-                Self::Struct { f: _ } => {}
-                Self::Tuple(_) => {}
-                Self::Unit => {}
+                Self::Struct { f: () } | Self::Tuple(()) | Self::Unit => {}
             }
-            if let Self::Struct { f: _ } = *self {}
-            if let Self::Tuple(_) = *self {}
+            if let Self::Struct { f: () } = *self {}
+            if let Self::Tuple(()) = *self {}
             if let Self::Unit = *self {}
         }
     }
@@ -132,14 +131,16 @@ fn self_inside_macro_containing_fn() {
     }
 
     #[pin_project(PinnedDrop)]
-    pub struct S(());
+    struct S(());
 
     #[pinned_drop]
     impl PinnedDrop for S {
         fn drop(self: Pin<&mut Self>) {
-            let _ = mac!({
+            mac!({
+                #[allow(dead_code)]
+                struct S(());
                 impl S {
-                    pub fn _f(self) -> Self {
+                    fn _f(self) -> Self {
                         self
                     }
                 }
@@ -149,11 +150,10 @@ fn self_inside_macro_containing_fn() {
 }
 
 // See also `ui/pinned_drop/self.rs`.
-#[rustversion::since(1.40)] // https://github.com/rust-lang/rust/pull/64690
 #[test]
 fn self_inside_macro_def() {
     #[pin_project(PinnedDrop)]
-    pub struct S(());
+    struct S(());
 
     #[pinned_drop]
     impl PinnedDrop for S {
@@ -193,7 +193,7 @@ fn self_ty_inside_macro_call() {
     }
 
     #[pin_project(PinnedDrop)]
-    pub struct Struct<T: Send>
+    struct Struct<T: Send>
     where
         mac!(Self): Send,
     {
@@ -212,7 +212,7 @@ fn self_ty_inside_macro_call() {
     }
 
     impl<T: Send> Trait for Struct<T> {
-        type Assoc2 = ();
+        type Assoc2 = u8;
         const ASSOC2: usize = 2;
         fn assoc2() {}
     }
@@ -260,4 +260,24 @@ fn inside_macro() {
     }
 
     mac!(1);
+}
+
+mod self_path {
+    use super::*;
+
+    #[pin_project(PinnedDrop)]
+    struct S<T: Unpin>(T);
+
+    fn f() {}
+
+    #[pinned_drop]
+    impl<T: Unpin> PinnedDrop for self::S<T> {
+        fn drop(mut self: Pin<&mut Self>) {
+            self::f();
+            let _: self::S<()> = self::S(());
+            let _: self::S<Pin<&mut Self>> = self::S(self.as_mut());
+            let self::S(()) = self::S(());
+            let self::S(&mut Self(_)) = self::S(&mut *self);
+        }
+    }
 }

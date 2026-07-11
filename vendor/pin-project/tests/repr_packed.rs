@@ -1,5 +1,9 @@
-#![warn(rust_2018_idioms, single_use_lifetimes)]
-#![forbid(safe_packed_borrows)]
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+// unaligned_references did not exist in older compilers and safe_packed_borrows was removed in the latest compilers.
+// https://github.com/rust-lang/rust/pull/82525
+#![allow(unknown_lints, renamed_and_removed_lints)]
+#![forbid(unaligned_references, safe_packed_borrows)]
 
 use std::cell::Cell;
 
@@ -18,7 +22,7 @@ fn weird_repr_packed() {
     // drop using a thread local, to avoid changing
     // the layout of our #[repr(packed)] type.
     thread_local! {
-        static FIELD_ADDR: Cell<usize> = Cell::new(0);
+        static FIELD_ADDR: Cell<usize> = const { Cell::new(0) };
     }
 
     #[repr(packed)]
@@ -30,11 +34,10 @@ fn weird_repr_packed() {
         fn drop(&mut self) {
             FIELD_ADDR.with(|f| {
                 f.set(&self.field as *const u8 as usize);
-            })
+            });
         }
     }
 
-    #[allow(clippy::let_and_return)]
     let field_addr = {
         // We let this field drop by going out of scope,
         // rather than explicitly calling drop(foo).
@@ -42,8 +45,7 @@ fn weird_repr_packed() {
         // into the 'drop' function, resulting in a different
         // address.
         let x = Struct { field: 27 };
-        let field_addr = &x.field as *const u8 as usize;
-        field_addr
+        &x.field as *const u8 as usize
     };
-    assert_eq!(field_addr, FIELD_ADDR.with(|f| f.get()));
+    assert_eq!(field_addr, FIELD_ADDR.with(Cell::get));
 }

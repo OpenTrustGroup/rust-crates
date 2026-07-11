@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
+use std::fmt::Write;
 use {
     crate::{
         errors::Errors,
@@ -25,31 +26,60 @@ pub(crate) fn help(
     ty_attrs: &TypeAttrs,
     fields: &[StructField<'_>],
     subcommand: Option<&StructField<'_>>,
+    help_triggers: &[String],
 ) -> TokenStream {
     let mut format_lit = "Usage: {command_name}".to_string();
 
-    let positional = fields.iter().filter(|f| f.kind == FieldKind::Positional);
-    for arg in positional {
-        format_lit.push(' ');
-        positional_usage(&mut format_lit, arg);
-    }
+    let positional = fields.iter().filter(|f| {
+        f.kind == FieldKind::Positional && f.attrs.greedy.is_none() && !f.attrs.hidden_help
+    });
+    let has_positional = positional.clone().next().is_some();
+    let options = fields.iter().filter(|f| f.long_name.is_some() && !f.attrs.hidden_help);
 
-    let options = fields.iter().filter(|f| f.long_name.is_some());
-    for option in options.clone() {
+    if let Some(usage) = &ty_attrs.usage {
         format_lit.push(' ');
-        option_usage(&mut format_lit, option);
-    }
+        format_lit.push_str(&usage.value());
+    } else {
+        let has_explicit_usage = std::iter::empty()
+            .chain(positional.clone())
+            .chain(options.clone())
+            .any(|p| p.attrs.usage);
+        let positional = positional.clone().filter(|p| !has_explicit_usage || p.attrs.usage);
+        let options = options.clone().filter(|p| !has_explicit_usage || p.attrs.usage);
 
-    if let Some(subcommand) = subcommand {
-        format_lit.push(' ');
-        if !subcommand.optionality.is_required() {
-            format_lit.push('[');
+        for option in options.clone() {
+            format_lit.push(' ');
+            option_usage(&mut format_lit, option);
         }
-        format_lit.push_str("<command>");
-        if !subcommand.optionality.is_required() {
-            format_lit.push(']');
+
+        if has_positional && subcommand.is_none() {
+            format_lit.push_str(" [--]");
         }
-        format_lit.push_str(" [<args>]");
+
+        for arg in positional.clone() {
+            format_lit.push(' ');
+            positional_usage(&mut format_lit, arg);
+        }
+
+        let remain = fields.iter().filter(|f| {
+            f.kind == FieldKind::Positional && f.attrs.greedy.is_some() && !f.attrs.hidden_help
+        });
+        for arg in remain {
+            format_lit.push(' ');
+            positional_usage(&mut format_lit, arg);
+        }
+
+        if let Some(subcommand) = subcommand {
+            format_lit.push(' ');
+            if !subcommand.optionality.is_required() {
+                format_lit.push('[');
+            }
+            format_lit.push_str("<command>");
+            if !subcommand.optionality.is_required() {
+                format_lit.push(']');
+            }
+            format_lit.push_str(" [<args>]");
+        }
     }
 
     format_lit.push_str(SECTION_SEPARATOR);
@@ -57,13 +87,25 @@ pub(crate) fn help(
     let description = require_description(errors, Span::call_site(), &ty_attrs.description, "type");
     format_lit.push_str(&description);
 
+    if has_positional {
+        format_lit.push_str(SECTION_SEPARATOR);
+        format_lit.push_str("Positional Arguments:");
+        for arg in positional {
+            positional_description(&mut format_lit, arg);
+        }
+    }
+
     format_lit.push_str(SECTION_SEPARATOR);
     format_lit.push_str("Options:");
     for option in options {
         option_description(errors, &mut format_lit, option);
     }
-    // Also include "help"
-    option_description_format(&mut format_lit, None, "--help", "display usage information");
+    option_description_format(
+        &mut format_lit,
+        None,
+        &help_triggers.join(", "),
+        "display usage information",
+    );
 
     let subcommand_calculation;
     let subcommand_format_arg;
@@ -75,6 +117,12 @@ pub(crate) fn help(
         subcommand_calculation = quote! {
             let subcommands = argh::print_subcommands(
                 <#subcommand_ty as argh::SubCommands>::COMMANDS
+                    .iter()
+                    .copied()
+                    .chain(
+                        <#subcommand_ty as argh::SubCommands>::dynamic_commands()
+                            .iter()
+                            .copied())
             );
         };
     } else {
@@ -86,17 +134,17 @@ pub(crate) fn help(
 
     lits_section(&mut format_lit, "Notes:", &ty_attrs.notes);
 
-    if ty_attrs.error_codes.len() != 0 {
+    if !ty_attrs.error_codes.is_empty() {
         format_lit.push_str(SECTION_SEPARATOR);
         format_lit.push_str("Error codes:");
         for (code, text) in &ty_attrs.error_codes {
             format_lit.push('\n');
             format_lit.push_str(INDENT);
-            format_lit.push_str(&format!("{} {}", code, text.value()));
+            write!(format_lit, "{} {}", code, text.value()).unwrap();
         }
     }
 
-    format_lit.push_str("\n");
+    format_lit.push('\n');
 
     quote! { {
         #subcommand_calculation
@@ -106,7 +154,7 @@ pub(crate) fn help(
 
 /// A section composed of exactly just the literals provided to the program.
 fn lits_section(out: &mut String, heading: &str, lits: &[syn::LitStr]) {
-    if lits.len() != 0 {
+    if !lits.is_empty() {
         out.push_str(SECTION_SEPARATOR);
         out.push_str(heading);
         for lit in lits {
@@ -125,12 +173,17 @@ fn positional_usage(out: &mut String, field: &StructField<'_>) {
     if !field.optionality.is_required() {
         out.push('[');
     }
-    out.push('<');
-    out.push_str(&field.name.to_string());
-    if field.optionality == Optionality::Repeating {
+    if field.attrs.greedy.is_none() {
+        out.push('<');
+    }
+    let name = field.positional_arg_name();
+    out.push_str(&name);
+    if matches!(field.optionality, Optionality::Repeating | Optionality::DefaultedRepeating(_)) {
         out.push_str("...");
     }
-    out.push('>');
+    if field.attrs.greedy.is_none() {
+        out.push('>');
+    }
     if !field.optionality.is_required() {
         out.push(']');
     }
@@ -162,7 +215,10 @@ fn option_usage(out: &mut String, field: &StructField<'_>) {
             } else {
                 out.push_str(long_name.trim_start_matches("--"));
             }
-            if field.optionality == Optionality::Repeating {
+            if matches!(
+                field.optionality,
+                Optionality::Repeating | Optionality::DefaultedRepeating(_)
+            ) {
                 out.push_str("...");
             }
             out.push('>');
@@ -195,6 +251,23 @@ Add a doc comment or an `#[argh(description = \"...\")]` attribute.",
     })
 }
 
+/// Describes a positional argument like this:
+///  hello       positional argument description
+fn positional_description(out: &mut String, field: &StructField<'_>) {
+    let field_name = field.positional_arg_name();
+
+    let mut description = String::from("");
+    if let Some(desc) = &field.attrs.description {
+        description = desc.content.value().trim().to_owned();
+    }
+    positional_description_format(out, &field_name, &description)
+}
+
+fn positional_description_format(out: &mut String, name: &str, description: &str) {
+    let info = argh_shared::CommandInfo { name, description, short: &'\0' };
+    argh_shared::write_description(out, &info);
+}
+
 /// Describes an option like this:
 ///  -f, --force       force, ignore minor errors. This description
 ///                    is so long that it wraps to the next line.
@@ -221,6 +294,6 @@ fn option_description_format(
     }
     name.push_str(long_with_leading_dashes);
 
-    let info = argh_shared::CommandInfo { name: &*name, description };
+    let info = argh_shared::CommandInfo { name: &name, description, short: &'\0' };
     argh_shared::write_description(out, &info);
 }

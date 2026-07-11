@@ -1,7 +1,11 @@
+use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::task::{Context, Poll};
 
-use event_listener::Event;
+use event_listener::{Event, EventListener};
 
 /// A counter for limiting the number of concurrent operations.
 #[derive(Debug)]
@@ -79,23 +83,13 @@ impl Semaphore {
     /// let guard = s.acquire().await;
     /// # });
     /// ```
-    pub async fn acquire(&self) -> SemaphoreGuard<'_> {
-        let mut listener = None;
-
-        loop {
-            if let Some(guard) = self.try_acquire() {
-                return guard;
-            }
-
-            match listener.take() {
-                None => listener = Some(self.event.listen()),
-                Some(l) => l.await,
-            }
+    pub fn acquire(&self) -> Acquire<'_> {
+        Acquire {
+            semaphore: self,
+            listener: None,
         }
     }
-}
 
-impl Semaphore {
     /// Attempts to get an owned permit for a concurrent operation.
     ///
     /// If the permit could not be acquired at this time, then [`None`] is returned. Otherwise, an
@@ -150,23 +144,129 @@ impl Semaphore {
     /// let guard = s.acquire_arc().await;
     /// # });
     /// ```
-    pub async fn acquire_arc(self: &Arc<Self>) -> SemaphoreGuardArc {
-        let mut listener = None;
+    pub fn acquire_arc(self: &Arc<Self>) -> AcquireArc {
+        AcquireArc {
+            semaphore: self.clone(),
+            listener: None,
+        }
+    }
+
+    /// Adds `n` additional permits to the semaphore.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use async_lock::Semaphore;
+    ///
+    /// # futures_lite::future::block_on(async {
+    /// let s = Semaphore::new(1);
+    ///
+    /// let _guard = s.acquire().await;
+    /// assert!(s.try_acquire().is_none());
+    ///
+    /// s.add_permits(2);
+    ///
+    /// let _guard = s.acquire().await;
+    /// let _guard = s.acquire().await;
+    /// # });
+    /// ```
+    pub fn add_permits(&self, n: usize) {
+        self.count.fetch_add(n, Ordering::AcqRel);
+        self.event.notify(n);
+    }
+}
+
+/// The future returned by [`Semaphore::acquire`].
+pub struct Acquire<'a> {
+    /// The semaphore being acquired.
+    semaphore: &'a Semaphore,
+
+    /// The listener waiting on the semaphore.
+    listener: Option<EventListener>,
+}
+
+impl fmt::Debug for Acquire<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Acquire { .. }")
+    }
+}
+
+impl Unpin for Acquire<'_> {}
+
+impl<'a> Future for Acquire<'a> {
+    type Output = SemaphoreGuard<'a>;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        let this = self.get_mut();
 
         loop {
-            if let Some(guard) = self.try_acquire_arc() {
-                return guard;
+            match this.semaphore.try_acquire() {
+                Some(guard) => return Poll::Ready(guard),
+                None => {
+                    // Wait on the listener.
+                    match &mut this.listener {
+                        None => {
+                            this.listener = Some(this.semaphore.event.listen());
+                        }
+                        Some(ref mut listener) => {
+                            ready!(Pin::new(listener).poll(cx));
+                            this.listener = None;
+                        }
+                    }
+                }
             }
+        }
+    }
+}
 
-            match listener.take() {
-                None => listener = Some(self.event.listen()),
-                Some(l) => l.await,
+/// The future returned by [`Semaphore::acquire_arc`].
+pub struct AcquireArc {
+    /// The semaphore being acquired.
+    semaphore: Arc<Semaphore>,
+
+    /// The listener waiting on the semaphore.
+    listener: Option<EventListener>,
+}
+
+impl fmt::Debug for AcquireArc {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AcquireArc { .. }")
+    }
+}
+
+impl Unpin for AcquireArc {}
+
+impl Future for AcquireArc {
+    type Output = SemaphoreGuardArc;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        let this = self.get_mut();
+
+        loop {
+            match this.semaphore.try_acquire_arc() {
+                Some(guard) => {
+                    this.listener = None;
+                    return Poll::Ready(guard);
+                }
+                None => {
+                    // Wait on the listener.
+                    match &mut this.listener {
+                        None => {
+                            this.listener = Some(this.semaphore.event.listen());
+                        }
+                        Some(ref mut listener) => {
+                            ready!(Pin::new(listener).poll(cx));
+                            this.listener = None;
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 /// A guard that releases the acquired permit.
+#[clippy::has_significant_drop]
 #[derive(Debug)]
 pub struct SemaphoreGuard<'a>(&'a Semaphore);
 
@@ -178,6 +278,7 @@ impl Drop for SemaphoreGuard<'_> {
 }
 
 /// An owned guard that releases the acquired permit.
+#[clippy::has_significant_drop]
 #[derive(Debug)]
 pub struct SemaphoreGuardArc(Arc<Semaphore>);
 

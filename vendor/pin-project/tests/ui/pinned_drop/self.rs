@@ -1,6 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
 pub mod self_in_macro_def {
-    use pin_project::{pin_project, pinned_drop};
     use std::pin::Pin;
+
+    use pin_project::{pin_project, pinned_drop};
 
     #[pin_project(PinnedDrop)]
     pub struct S {
@@ -23,8 +26,9 @@ pub mod self_in_macro_def {
 }
 
 pub mod self_span {
-    use pin_project::{pin_project, pinned_drop};
     use std::pin::Pin;
+
+    use pin_project::{pin_project, pinned_drop};
 
     #[pin_project(PinnedDrop)]
     pub struct S {

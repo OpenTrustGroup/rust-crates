@@ -1,5 +1,8 @@
-use pin_project::pin_project;
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
 use std::pin::Pin;
+
+use pin_project::pin_project;
 
 #[cfg_attr(not(any()), pin_project)]
 struct Foo<T> {
