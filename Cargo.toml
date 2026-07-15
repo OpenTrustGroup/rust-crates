@@ -50,7 +50,7 @@ getrandom = { version = "0.2.2", default-features = false, features = ["std"] }
 heck = { version = "0.3.1", default-features = false }
 lazy_static = { version = "1.4.0", default-features = false }
 libc = { version = "0.2.101", features = ["extra_traits", "std"] }
-log = { version = "0.4.11", default-features = false, features = ["std"] }
+log = { version = "0.4.11", default-features = false, features = ["std", "kv"] }
 matches = { version = "0.1.8", default-features = false }
 once_cell = { version = "1.5.2", features = ["alloc", "std"] }
 pin-project = { version = "1.0.4", default-features = false }

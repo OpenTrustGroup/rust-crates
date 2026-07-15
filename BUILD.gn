@@ -1561,6 +1561,7 @@ rust_library("log-v0_4_33") {
     "-Cmetadata=74ad50ab098affd",
     "-Cextra-filename=-74ad50ab098affd",
     "--cfg=feature=\"std\"",
+    "--cfg=feature=\"kv\"",
   ]
 }
 
