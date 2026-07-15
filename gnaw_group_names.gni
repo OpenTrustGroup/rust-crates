@@ -38,6 +38,8 @@ gnaw_group_names_rust_crates = [
   "log",
   "matches",
   "memchr",
+  "num-derive",
+  "num-traits",
   "once_cell",
   "pin-project",
   "pin-project-internal",
