@@ -64,6 +64,27 @@ pub(crate) use self::impl_macos::get_peer_cred;
 #[cfg(any(target_os = "solaris", target_os = "illumos"))]
 pub(crate) use self::impl_solaris::get_peer_cred;
 
+#[cfg(target_os = "fuchsia")]
+pub(crate) use self::impl_fuchsia::get_peer_cred;
+
+// Upstream dispatches get_peer_cred per target_os and has no Fuchsia arm, so
+// the crate does not compile at all with the "net" feature on this target. This
+// arm supplies one. Fuchsia has no SO_PEERCRED and carries no process
+// credentials on a socket, so there is nothing to report and the call fails
+// rather than inventing an answer; nothing here calls UnixStream::peer_cred.
+#[cfg(target_os = "fuchsia")]
+pub(crate) mod impl_fuchsia {
+    use crate::net::unix::UnixStream;
+    use std::io;
+
+    pub(crate) fn get_peer_cred(_sock: &UnixStream) -> io::Result<super::UCred> {
+        Err(io::Error::new(
+            io::ErrorKind::Other,
+            "peer credentials are not available on Fuchsia",
+        ))
+    }
+}
+
 #[cfg(target_os = "aix")]
 pub(crate) use self::impl_aix::get_peer_cred;
 

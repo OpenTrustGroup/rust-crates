@@ -1,0 +1,34 @@
+Name: rand
+License File: LICENSE-APACHE
+Description:
+
+## What is this crate used for?
+
+Random number generation for Rust code on both host and target.
+
+* Are there any use restrictions? i.e. only for development hosts
+
+No. This is used on the host and on the target.
+
+* What differs from upstream? Include a changelog if feasible.
+
+The complete delta is in fuchsia.patch beside this file. It applies with
+`patch -p1` to the pristine crates.io source and reproduces this tree exactly,
+so it is both the changelog and the thing to re-apply when rolling.
+
+ReseedingRng registers a pthread_atfork fork handler and panics when the call
+fails. Fuchsia has no fork(), so pthread_atfork returns -1 there and any binary
+reaching that code aborts at startup. The fork is the same change upstream
+Fuchsia carries: ignore the return value rather than panic.
+
+src/rngs/adapter/reseeding.rs: do not panic when pthread_atfork fails.
+
+* Are there any restrictions to how it should be rolled?
+
+Re-apply the change above when rolling. There is no upstream fix to wait for --
+rand's fork handling is inherently specific to POSIX fork(), which Fuchsia does
+not have.
+
+* Is there anything else which makes this dependency "special"?
+
+No.

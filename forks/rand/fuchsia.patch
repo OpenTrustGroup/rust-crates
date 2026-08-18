@@ -1,0 +1,24 @@
+--- a/src/rngs/adapter/reseeding.rs
++++ b/src/rngs/adapter/reseeding.rs
+@@ -310,14 +310,20 @@
+         static REGISTER: Once = Once::new();
+         REGISTER.call_once(|| {
+             // Bump the counter before and after forking (see #1169):
+-            let ret = unsafe { libc::pthread_atfork(
++            let _ret = unsafe { libc::pthread_atfork(
+                 Some(fork_handler),
+                 Some(fork_handler),
+                 Some(fork_handler),
+             ) };
++            // [PORT-BLOCKED] Fuchsia has no fork(), so pthread_atfork always
++            // returns -1 and this check aborts every binary that reseeds. The
++            // handler it fails to register is only needed to detect a fork,
++            // which cannot happen here, so ignoring the result loses nothing.
++            /*
+             if ret != 0 {
+                 panic!("libc::pthread_atfork failed with code {}", ret);
+             }
++            */
+         });
+     }
+ }

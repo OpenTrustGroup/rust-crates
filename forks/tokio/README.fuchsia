@@ -1,0 +1,44 @@
+Name: tokio
+License File: LICENSE
+Description:
+
+## What is this crate used for?
+
+The async runtime upstream zenoh's transport and link layers are written
+against, so that they can run on Fuchsia unmodified.
+
+* Are there any use restrictions? i.e. only for development hosts
+
+No. This is used on the host and on the target.
+
+* What differs from upstream? Include a changelog if feasible.
+
+The complete delta is in fuchsia.patch beside this file. It applies with
+`patch -p1` to the pristine crates.io source and reproduces this tree exactly,
+so it is both the changelog and the thing to re-apply when rolling.
+
+tokio's net::unix::ucred dispatches get_peer_cred per target_os and has no
+Fuchsia arm, so the crate fails to compile with the "net" feature even though
+nothing on Fuchsia calls UnixStream::peer_cred. Fuchsia has no SO_PEERCRED and
+no process credentials on a socket, so there is nothing to report.
+
+src/net/unix/ucred.rs: add an impl_fuchsia arm returning an error rather than
+inventing a credential.
+
+The "net" feature cannot simply be dropped here, which is how upstream Fuchsia
+avoids the patch (it builds tokio with default-features = false, so ucred.rs is
+never compiled). A vsock link drives a zx::socket, wrapped as a file
+descriptor, as a tokio::net::UnixStream, because that is the type whose mio
+registration re-arms after every readiness event; an AsyncFd fires once and then
+goes silent.
+
+* Are there any restrictions to how it should be rolled?
+
+Re-apply the change above when rolling, and check whether upstream has since
+added a Fuchsia arm, in which case the fork can be dropped.
+
+* Is there anything else which makes this dependency "special"?
+
+mio, tokio's reactor, needs --cfg=mio_unsupported_force_waker_pipe on this tree.
+That is a build flag rather than a source change, so it lives in the facade's
+Cargo.toml, not here.
