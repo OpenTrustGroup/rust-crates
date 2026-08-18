@@ -8,6 +8,10 @@ group("aes") {
   deps = [ ":aes-v0_8_4" ]
 }
 
+group("ahash") {
+  deps = [ ":ahash-v0_8_12" ]
+}
+
 group("anyhow") {
   deps = [ ":anyhow-v1_0_103" ]
 }
@@ -77,7 +81,7 @@ group("either") {
 }
 
 group("event-listener") {
-  deps = [ ":event-listener-v2_5_3" ]
+  deps = [ ":event-listener-v5_4_2" ]
 }
 
 group("flate2") {
@@ -575,6 +579,8 @@ rust_library("ahash-v0_8_12") {
     "--edition=2018",
     "-Cmetadata=5f97f0318e2b5f96",
     "-Cextra-filename=-5f97f0318e2b5f96",
+    "--cfg=feature=\"no-rng\"",
+    "--cfg=feature=\"std\"",
     "--cfg=specialize",
     "--cfg=folded_multiply",
   ]
@@ -1906,7 +1912,8 @@ rust_library("errno-v0_3_14") {
 
 rust_library("event-listener-v2_5_3") {
   crate_name = "event_listener"
-  crate_root = "//third_party/rust-crates/vendor/event-listener/src/lib.rs"
+  crate_root =
+      "//third_party/rust-crates/vendor/event-listener-2.5.3/src/lib.rs"
   output_name = "event_listener-1a5135e7751d69e8"
 
   deps = []
@@ -1924,6 +1931,35 @@ rust_library("event-listener-v2_5_3") {
     "--edition=2018",
     "-Cmetadata=1a5135e7751d69e8",
     "-Cextra-filename=-1a5135e7751d69e8",
+  ]
+}
+
+rust_library("event-listener-v5_4_2") {
+  crate_name = "event_listener"
+  crate_root = "//third_party/rust-crates/vendor/event-listener/src/lib.rs"
+  output_name = "event_listener-873ab4341946f12"
+
+  deps = []
+  deps += [ ":pin-project-lite-v0_2_17" ]
+  if (!false) {
+    deps += [ ":parking-v2_2_1" ]
+  }
+
+  rustenv = [
+    "CARGO_PKG_VERSION=5.4.2",
+    "CARGO_PKG_NAME=event_listener",
+    "CARGO_PKG_VERSION_MAJOR=5",
+    "CARGO_PKG_VERSION_MINOR=4",
+    "CARGO_PKG_VERSION_PATCH=2",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=873ab4341946f12",
+    "-Cextra-filename=-873ab4341946f12",
+    "--cfg=feature=\"parking\"",
+    "--cfg=feature=\"std\"",
   ]
 }
 
@@ -3671,6 +3707,29 @@ rust_library("option-ext-v0_2_0") {
     "--edition=2015",
     "-Cmetadata=cf5f13ec4f6dc8bf",
     "-Cextra-filename=-cf5f13ec4f6dc8bf",
+  ]
+}
+
+rust_library("parking-v2_2_1") {
+  crate_name = "parking"
+  crate_root = "//third_party/rust-crates/vendor/parking/src/lib.rs"
+  output_name = "parking-7ffd09426d033a7c"
+
+  deps = []
+
+  rustenv = [
+    "CARGO_PKG_VERSION=2.2.1",
+    "CARGO_PKG_NAME=parking",
+    "CARGO_PKG_VERSION_MAJOR=2",
+    "CARGO_PKG_VERSION_MINOR=2",
+    "CARGO_PKG_VERSION_PATCH=1",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2018",
+    "-Cmetadata=7ffd09426d033a7c",
+    "-Cextra-filename=-7ffd09426d033a7c",
   ]
 }
 
@@ -6617,7 +6676,9 @@ rust_library("validated_struct-v2_2_0") {
   output_name = "validated_struct-26e31b5484933e50"
 
   deps = []
+  deps += [ ":json5-v0_4_1" ]
   deps += [ ":serde-v1_0_228" ]
+  deps += [ ":serde_json-v1_0_150" ]
   deps += [ ":validated_struct_macros-v2_2_0($host_toolchain)" ]
 
   rustenv = [
@@ -6633,6 +6694,9 @@ rust_library("validated_struct-v2_2_0") {
     "--edition=2018",
     "-Cmetadata=26e31b5484933e50",
     "-Cextra-filename=-26e31b5484933e50",
+    "--cfg=feature=\"json5\"",
+    "--cfg=feature=\"json_get\"",
+    "--cfg=feature=\"serde_json\"",
   ]
 }
 
@@ -6662,6 +6726,7 @@ rust_proc_macro("validated_struct_macros-v2_2_0") {
     "-Cmetadata=2b94742749645a47",
     "-Cextra-filename=-2b94742749645a47",
     "--cfg=feature=\"serde\"",
+    "--cfg=feature=\"serde_json\"",
   ]
 }
 

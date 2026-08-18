@@ -6,6 +6,7 @@
 # facade's BUILD.gn (the public per-crate aliases). Do not edit by hand.
 gnaw_group_names_rust_crates = [
   "aes",
+  "ahash",
   "anyhow",
   "arc-swap",
   "argh",

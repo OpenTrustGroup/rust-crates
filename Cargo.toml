@@ -36,7 +36,7 @@ cfg-if = { version = "1.0.0", default-features = false }
 crossbeam-queue = { version = "0.3.12", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils = { version = "0.8.21", default-features = false, features = ["std"] }
 either = { version = "1.5.0", default-features = false }
-event-listener = { version = "2.5.1", default-features = false }
+event-listener = { version = "5.4.1", default-features = false, features = ["std"] }
 futures = { version = "0.3.31", default-features = false, features = ["alloc", "async-await", "executor", "std"] }
 futures-channel = { version = "0.3.31", default-features = false, features = ["alloc", "sink", "std"] }
 futures-core = { version = "0.3.31", default-features = false, features = ["alloc", "std"] }
@@ -131,6 +131,23 @@ tokio-util = { version = "0.7.16", features = ["rt"] }
 # so anything its crates reach for has to be named here to be vendored at all;
 # cargo resolves the remaining ~86 transitively.
 aes = "0.8.4"
+
+# hashbrown already pulls ahash in with no features, which leaves its HashMap
+# and HashSet aliases out. zenoh-collections reaches for both through its own
+# "std" feature, which forwards to "ahash/default", so name it here to raise the
+# resolved feature set.
+#
+# Not "default": that turns on "runtime-rng", which pulls getrandom 0.3 and with
+# it the wasip2/wit-bindgen closure that cannot be built here. "no-rng" supplies
+# the `RandomState: Default` impl the maps need without any of that, at the cost
+# of seeding the hasher from fixed constants rather than the OS. The maps
+# zenoh-collections builds on it are keyed by protocol-assigned ids, never by
+# adversarial input, so the weaker seed does not matter to them. Note ahash
+# resolves with no features at all today, so this only adds to what is built.
+ahash = { version = "0.8.12", default-features = false, features = [
+    "no-rng",
+    "std",
+] }
 arc-swap = "1.7.1"
 clap = { version = "4.5.47", features = ["derive"] }
 crossbeam-channel = "0.5"
@@ -159,7 +176,11 @@ smallvec = "1.15.1"
 stabby = "72.1.1"
 time = "0.3.41"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
-validated_struct = "2.2.0"
+
+# zenoh-config asks for these two features by name; without them its
+# ValidatedMap impl declares get_json/insert_json5, which the trait does not
+# then have.
+validated_struct = { version = "2.2.0", features = ["json5", "json_get"] }
 vec_map = "0.8.2"
 # Declared in zenoh-link-vsock's Linux-only target block rather than in
 # [workspace.dependencies], so it has no pin to copy. Unused on Fuchsia, which
