@@ -1,0 +1,51 @@
+Name: getrandom
+License File: LICENSE-APACHE
+Description:
+
+## What is this crate used for?
+
+The entropy source behind rand_core's OsRng, and so behind every seeded RNG in
+the pool. On the target it reaches fxfs, zenoh-keyexpr and rand_core; 0.4.3,
+forked beside this one, reaches tempfile.
+
+* Are there any use restrictions? i.e. only for development hosts
+
+No. This is used on the host and on the target.
+
+* What differs from upstream? Include a changelog if feasible.
+
+The complete delta is in fuchsia.patch beside this file. It applies with
+`patch -p1` to the pristine crates.io source and reproduces this tree exactly,
+so it is both the changelog and the thing to re-apply when rolling.
+
+getrandom's Fuchsia backend declares the modern two-argument syscall,
+
+    fn zx_cprng_draw(buffer: *mut u8, length: usize);
+
+but this tree targets the 2018-era Zircon ABI, which takes three arguments and
+reports the number of bytes drawn through the third:
+
+    zx_status_t zx_cprng_draw(void* buffer, size_t len, size_t* actual);
+
+Against that kernel the out-pointer is whatever the caller left in x2, and
+sys_cprng_draw stores the draw length through it -- a wild eight-byte store on
+every draw. The symptom is heap corruption at a distance, wherever that stale
+register happened to point. The two-argument form also ignores the 256-byte
+per-call cap the syscall enforces.
+
+src/fuchsia.rs: declare the three-argument ABI, fill in chunks of at most
+ZX_CPRNG_DRAW_MAX_LEN, and fail the draw when the kernel reports an error or a
+short one.
+
+* Are there any restrictions to how it should be rolled?
+
+Re-apply the change above when rolling. There is no upstream fix to wait for:
+upstream targets the current Zircon ABI, where the two-argument form is
+correct, so the divergence lasts as long as this tree's kernel does.
+
+* Is there anything else which makes this dependency "special"?
+
+Two versions of this crate are in the pool and both are forked, because both
+carry the same defective declaration. They are redirected by two
+[patch.crates-io] entries in the facade's Cargo.toml, the second using the
+`package` key to name the same crate twice.
