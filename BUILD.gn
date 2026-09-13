@@ -2420,7 +2420,7 @@ rust_library("generic-array-v0_14_7") {
 
 rust_library("getrandom-v0_2_17") {
   crate_name = "getrandom"
-  crate_root = "//third_party/rust-crates/vendor/getrandom-0.2.17/src/lib.rs"
+  crate_root = "//third_party/rust-crates/forks/getrandom-0.2.17/src/lib.rs"
   output_name = "getrandom-6c97616ab5d987fc"
 
   deps = []
@@ -2448,7 +2448,7 @@ rust_library("getrandom-v0_2_17") {
 
 rust_library("getrandom-v0_4_3") {
   crate_name = "getrandom"
-  crate_root = "//third_party/rust-crates/vendor/getrandom/src/lib.rs"
+  crate_root = "//third_party/rust-crates/forks/getrandom/src/lib.rs"
   output_name = "getrandom-ff0545eacb93ce03"
 
   deps = []

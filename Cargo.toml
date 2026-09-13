@@ -190,6 +190,12 @@ tokio-vsock = "0.5.0"
 [patch.crates-io]
 
 ### Forks: vendored crates whose code doesn't match the upstream version
+# Both getrandom lines are in the pool and both declare zx_cprng_draw with the
+# modern two-argument ABI, which this kernel does not implement, so both are
+# forked. Cargo keys this table by entry name rather than by crate, so the
+# second names the crate with `package`.
+getrandom = { path = "forks/getrandom" }
+getrandom_0_2 = { package = "getrandom", path = "forks/getrandom-0.2.17" }
 rand = { path = "forks/rand" }
 tokio = { path = "forks/tokio" }
 
