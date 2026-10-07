@@ -37,6 +37,12 @@ src/backends/fuchsia.rs: declare the three-argument ABI, fill in chunks of at
 most ZX_CPRNG_DRAW_MAX_LEN, and fail the draw when the kernel reports an error
 or a short one.
 
+The declaration also binds to the vDSO's _zx_cprng_draw alias instead of
+zx_cprng_draw. Every Rust binary here links with -Wl,--wrap=zx_cprng_draw so
+that the prebuilt std's own two-argument call, which cannot be forked, goes
+through a shim that supplies `actual`. That wrap must not catch this call,
+which already passes `actual` and reads it back.
+
 * Are there any restrictions to how it should be rolled?
 
 Re-apply the change above when rolling. There is no upstream fix to wait for:
