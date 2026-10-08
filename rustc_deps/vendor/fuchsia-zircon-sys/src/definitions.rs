@@ -4,7 +4,7 @@
 
 #[link(name = "zircon")]
 extern {
-    pub fn zx_time_get(
+    pub fn zx_clock_get(
         clock_id: u32
         ) -> zx_time_t;
 
@@ -402,16 +402,14 @@ extern {
         handle: zx_handle_t,
         data: *mut u8,
         offset: u64,
-        len: usize,
-        actual: *mut usize
+        len: usize
         ) -> zx_status_t;
 
     pub fn zx_vmo_write(
         handle: zx_handle_t,
         data: *const u8,
         offset: u64,
-        len: usize,
-        actual: *mut usize
+        len: usize
         ) -> zx_status_t;
 
     pub fn zx_vmo_get_size(

@@ -39,11 +39,13 @@ impl Vmo {
     ///
     /// Wraps the `zx_vmo_read` syscall.
     pub fn read(&self, data: &mut [u8], offset: u64) -> Result<usize, Status> {
+        // This tree's kernel reads all of `data` or fails with OUT_OF_RANGE, and
+        // reports no count, so clamp to the VMO's end to keep the short read
+        // this crate's callers expect.
+        let len = self.len_within(offset, data.len())?;
         unsafe {
-            let mut actual = 0;
-            let status = sys::zx_vmo_read(self.raw_handle(), data.as_mut_ptr(),
-                offset, data.len(), &mut actual);
-            ok(status).map(|()| actual)
+            let status = sys::zx_vmo_read(self.raw_handle(), data.as_mut_ptr(), offset, len);
+            ok(status).map(|()| len)
         }
     }
 
@@ -51,12 +53,24 @@ impl Vmo {
     ///
     /// Wraps the `zx_vmo_write` syscall.
     pub fn write(&self, data: &[u8], offset: u64) -> Result<usize, Status> {
+        // As for read: clamp to the VMO's end to keep the short write.
+        let len = self.len_within(offset, data.len())?;
         unsafe {
-            let mut actual = 0;
-            let status = sys::zx_vmo_write(self.raw_handle(), data.as_ptr(),
-                offset, data.len(), &mut actual);
-            ok(status).map(|()| actual)
+            let status = sys::zx_vmo_write(self.raw_handle(), data.as_ptr(), offset, len);
+            ok(status).map(|()| len)
         }
+    }
+
+    /// How much of `len` bytes at `offset` lies inside the VMO. An offset past
+    /// the end is left for the kernel to reject. The size is read before the
+    /// access, so a VMO another handle shrinks in between fails the access
+    /// with OUT_OF_RANGE rather than giving a short count.
+    fn len_within(&self, offset: u64, len: usize) -> Result<usize, Status> {
+        let size = self.get_size()?;
+        if offset >= size {
+            return Ok(len);
+        }
+        Ok(::std::cmp::min(len as u64, size - offset) as usize)
     }
 
     /// Get the size of a virtual memory object.
