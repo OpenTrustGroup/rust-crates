@@ -11,6 +11,10 @@ group("aes") {
   deps = [ ":aes-v0_8_4" ]
 }
 
+group("aes-gcm") {
+  deps = [ ":aes-gcm-v0_10_3" ]
+}
+
 group("ahash") {
   deps = [ ":ahash-v0_8_12" ]
 }
@@ -147,6 +151,10 @@ group("heck") {
   deps = [ ":heck-v0_3_3" ]
 }
 
+group("hkdf") {
+  deps = [ ":hkdf-v0_12_4" ]
+}
+
 group("hmac") {
   deps = [ ":hmac-v0_12_1" ]
 }
@@ -221,6 +229,10 @@ group("num_cpus") {
 
 group("once_cell") {
   deps = [ ":once_cell-v1_21_4" ]
+}
+
+group("p256") {
+  deps = [ ":p256-v0_13_2" ]
 }
 
 group("petgraph") {
@@ -323,6 +335,10 @@ group("serde_yaml") {
   deps = [ ":serde_yaml-v0_9_34_deprecated" ]
 }
 
+group("sha2") {
+  deps = [ ":sha2-v0_10_9" ]
+}
+
 group("sha3") {
   deps = [ ":sha3-v0_10_9" ]
 }
@@ -417,6 +433,77 @@ group("validated_struct") {
 
 group("vec_map") {
   deps = [ ":vec_map-v0_8_2" ]
+}
+
+rust_library("getrandom-v0_4_3") {
+  crate_name = "getrandom"
+  crate_root = "//third_party/rust-crates/forks/getrandom/src/lib.rs"
+  output_name = "getrandom-ff0545eacb93ce03"
+
+  deps = []
+  deps += [ ":cfg-if-v1_0_4" ]
+  if ((current_os == "linux" || false) &&
+      !((current_os == "linux" && false) || false || false || false || false)) {
+    deps += [ ":libc-v0_2_186" ]
+  }
+  if (false && false) {
+    deps += [ ":r-efi-v6_0_0" ]
+  }
+  if (false || false || false || false || false || (false && false)) {
+    deps += [ ":libc-v0_2_186" ]
+  }
+  if (false || false || false || false) {
+    deps += [ ":libc-v0_2_186" ]
+  }
+  if (false || false || false || false) {
+    deps += [ ":libc-v0_2_186" ]
+  }
+  if (current_os == "mac" || false || false || false) {
+    deps += [ ":libc-v0_2_186" ]
+  }
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.4.3",
+    "CARGO_PKG_NAME=getrandom",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=4",
+    "CARGO_PKG_VERSION_PATCH=3",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2024",
+    "-Cmetadata=ff0545eacb93ce03",
+    "-Cextra-filename=-ff0545eacb93ce03",
+  ]
+}
+
+rust_library("getrandom-v0_2_17") {
+  crate_name = "getrandom"
+  crate_root = "//third_party/rust-crates/forks/getrandom-0.2.17/src/lib.rs"
+  output_name = "getrandom-6c97616ab5d987fc"
+
+  deps = []
+  deps += [ ":cfg-if-v1_0_4" ]
+  if (true) {
+    deps += [ ":libc-v0_2_186" ]
+  }
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.2.17",
+    "CARGO_PKG_NAME=getrandom",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=2",
+    "CARGO_PKG_VERSION_PATCH=17",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2018",
+    "-Cmetadata=6c97616ab5d987fc",
+    "-Cextra-filename=-6c97616ab5d987fc",
+    "--cfg=feature=\"std\"",
+  ]
 }
 
 rust_library("rand-v0_8_6") {
@@ -526,6 +613,70 @@ rust_library("adler2-v2_0_1") {
     "--edition=2021",
     "-Cmetadata=6e31defb60d30743",
     "-Cextra-filename=-6e31defb60d30743",
+  ]
+}
+
+rust_library("aead-v0_5_2") {
+  crate_name = "aead"
+  crate_root = "//third_party/rust-crates/vendor/aead/src/lib.rs"
+  output_name = "aead-c9f35f957ee41fdf"
+
+  deps = []
+  deps += [ ":crypto-common-v0_1_7" ]
+  deps += [ ":generic-array-v0_14_7" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.5.2",
+    "CARGO_PKG_NAME=aead",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=5",
+    "CARGO_PKG_VERSION_PATCH=2",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=c9f35f957ee41fdf",
+    "-Cextra-filename=-c9f35f957ee41fdf",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"getrandom\"",
+    "--cfg=feature=\"rand_core\"",
+  ]
+}
+
+rust_library("aes-gcm-v0_10_3") {
+  crate_name = "aes_gcm"
+  crate_root = "//third_party/rust-crates/vendor/aes-gcm/src/lib.rs"
+  output_name = "aes_gcm-1b93c52ebf632034"
+
+  deps = []
+  deps += [ ":aead-v0_5_2" ]
+  deps += [ ":aes-v0_8_4" ]
+  deps += [ ":cipher-v0_4_4" ]
+  deps += [ ":ctr-v0_9_2" ]
+  deps += [ ":ghash-v0_5_1" ]
+  deps += [ ":subtle-v2_6_1" ]
+  deps += [ ":zeroize-v1_9_0" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.10.3",
+    "CARGO_PKG_NAME=aes_gcm",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=10",
+    "CARGO_PKG_VERSION_PATCH=3",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=1b93c52ebf632034",
+    "-Cextra-filename=-1b93c52ebf632034",
+    "--cfg=feature=\"aes\"",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"default\"",
+    "--cfg=feature=\"getrandom\"",
+    "--cfg=feature=\"rand_core\"",
+    "--cfg=feature=\"zeroize\"",
   ]
 }
 
@@ -914,6 +1065,54 @@ rust_proc_macro("async-trait-v0_1_89") {
     "--edition=2021",
     "-Cmetadata=fe851dfe5735304a",
     "-Cextra-filename=-fe851dfe5735304a",
+  ]
+}
+
+rust_library("base16ct-v0_2_0") {
+  crate_name = "base16ct"
+  crate_root = "//third_party/rust-crates/vendor/base16ct/src/lib.rs"
+  output_name = "base16ct-816639a384b050ff"
+
+  deps = []
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.2.0",
+    "CARGO_PKG_NAME=base16ct",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=2",
+    "CARGO_PKG_VERSION_PATCH=0",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=816639a384b050ff",
+    "-Cextra-filename=-816639a384b050ff",
+    "--cfg=feature=\"alloc\"",
+  ]
+}
+
+rust_library("base64ct-v1_8_3") {
+  crate_name = "base64ct"
+  crate_root = "//third_party/rust-crates/vendor/base64ct/src/lib.rs"
+  output_name = "base64ct-4d0cdb00a17f86ff"
+
+  deps = []
+
+  rustenv = [
+    "CARGO_PKG_VERSION=1.8.3",
+    "CARGO_PKG_NAME=base64ct",
+    "CARGO_PKG_VERSION_MAJOR=1",
+    "CARGO_PKG_VERSION_MINOR=8",
+    "CARGO_PKG_VERSION_PATCH=3",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2024",
+    "-Cmetadata=4d0cdb00a17f86ff",
+    "-Cextra-filename=-4d0cdb00a17f86ff",
+    "--cfg=feature=\"alloc\"",
   ]
 }
 
@@ -1317,6 +1516,29 @@ rust_library("colorchoice-v1_0_5") {
   ]
 }
 
+rust_library("const-oid-v0_9_6") {
+  crate_name = "const_oid"
+  crate_root = "//third_party/rust-crates/vendor/const-oid/src/lib.rs"
+  output_name = "const_oid-a6d92e61334bb96b"
+
+  deps = []
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.9.6",
+    "CARGO_PKG_NAME=const_oid",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=9",
+    "CARGO_PKG_VERSION_PATCH=6",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=a6d92e61334bb96b",
+    "-Cextra-filename=-a6d92e61334bb96b",
+  ]
+}
+
 rust_library("const_format-v0_2_36") {
   crate_name = "const_format"
   crate_root = "//third_party/rust-crates/vendor/const_format/src/lib.rs"
@@ -1596,6 +1818,36 @@ rust_library("crossbeam-v0_8_4") {
   ]
 }
 
+rust_library("crypto-bigint-v0_5_5") {
+  crate_name = "crypto_bigint"
+  crate_root = "//third_party/rust-crates/vendor/crypto-bigint/src/lib.rs"
+  output_name = "crypto_bigint-236776db25e8857a"
+
+  deps = []
+  deps += [ ":generic-array-v0_14_7" ]
+  deps += [ ":rand_core-v0_6_4" ]
+  deps += [ ":subtle-v2_6_1" ]
+  deps += [ ":zeroize-v1_9_0" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.5.5",
+    "CARGO_PKG_NAME=crypto_bigint",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=5",
+    "CARGO_PKG_VERSION_PATCH=5",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=236776db25e8857a",
+    "-Cextra-filename=-236776db25e8857a",
+    "--cfg=feature=\"generic-array\"",
+    "--cfg=feature=\"rand_core\"",
+    "--cfg=feature=\"zeroize\"",
+  ]
+}
+
 rust_library("crypto-common-v0_1_7") {
   crate_name = "crypto_common"
   crate_root = "//third_party/rust-crates/vendor/crypto-common/src/lib.rs"
@@ -1603,6 +1855,7 @@ rust_library("crypto-common-v0_1_7") {
 
   deps = []
   deps += [ ":generic-array-v0_14_7" ]
+  deps += [ ":rand_core-v0_6_4" ]
   deps += [ ":typenum-v1_20_1" ]
 
   rustenv = [
@@ -1618,7 +1871,33 @@ rust_library("crypto-common-v0_1_7") {
     "--edition=2018",
     "-Cmetadata=970bd46a4788815a",
     "-Cextra-filename=-970bd46a4788815a",
+    "--cfg=feature=\"getrandom\"",
+    "--cfg=feature=\"rand_core\"",
     "--cfg=feature=\"std\"",
+  ]
+}
+
+rust_library("ctr-v0_9_2") {
+  crate_name = "ctr"
+  crate_root = "//third_party/rust-crates/vendor/ctr/src/lib.rs"
+  output_name = "ctr-41e6cc0f97ba3680"
+
+  deps = []
+  deps += [ ":cipher-v0_4_4" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.9.2",
+    "CARGO_PKG_NAME=ctr",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=9",
+    "CARGO_PKG_VERSION_PATCH=2",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=41e6cc0f97ba3680",
+    "-Cextra-filename=-41e6cc0f97ba3680",
   ]
 }
 
@@ -1705,6 +1984,37 @@ rust_proc_macro("darling_macro-v0_23_0") {
   ]
 }
 
+rust_library("der-v0_7_10") {
+  crate_name = "der"
+  crate_root = "//third_party/rust-crates/vendor/der/src/lib.rs"
+  output_name = "der-99f3a17c1b8110d1"
+
+  deps = []
+  deps += [ ":const-oid-v0_9_6" ]
+  deps += [ ":pem-rfc7468-v0_7_0" ]
+  deps += [ ":zeroize-v1_9_0" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.7.10",
+    "CARGO_PKG_NAME=der",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=7",
+    "CARGO_PKG_VERSION_PATCH=10",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=99f3a17c1b8110d1",
+    "-Cextra-filename=-99f3a17c1b8110d1",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"oid\"",
+    "--cfg=feature=\"pem\"",
+    "--cfg=feature=\"std\"",
+    "--cfg=feature=\"zeroize\"",
+  ]
+}
+
 rust_library("deranged-v0_5_8") {
   crate_name = "deranged"
   crate_root = "//third_party/rust-crates/vendor/deranged/src/lib.rs"
@@ -1738,6 +2048,7 @@ rust_library("digest-v0_10_7") {
 
   deps = []
   deps += [ ":block-buffer-v0_10_4" ]
+  deps += [ ":const-oid-v0_9_6" ]
   deps += [ ":crypto-common-v0_1_7" ]
   deps += [ ":subtle-v2_6_1" ]
 
@@ -1756,9 +2067,11 @@ rust_library("digest-v0_10_7") {
     "-Cextra-filename=-960a689ed1cf9313",
     "--cfg=feature=\"alloc\"",
     "--cfg=feature=\"block-buffer\"",
+    "--cfg=feature=\"const-oid\"",
     "--cfg=feature=\"core-api\"",
     "--cfg=feature=\"default\"",
     "--cfg=feature=\"mac\"",
+    "--cfg=feature=\"oid\"",
     "--cfg=feature=\"std\"",
     "--cfg=feature=\"subtle\"",
   ]
@@ -1838,6 +2151,47 @@ rust_library("dyn-clone-v1_0_20") {
   ]
 }
 
+rust_library("ecdsa-v0_16_9") {
+  crate_name = "ecdsa"
+  crate_root = "//third_party/rust-crates/vendor/ecdsa/src/lib.rs"
+  output_name = "ecdsa-d6567e2e26f842ac"
+
+  deps = []
+  deps += [ ":der-v0_7_10" ]
+  deps += [ ":digest-v0_10_7" ]
+  deps += [ ":elliptic-curve-v0_13_8" ]
+  deps += [ ":rfc6979-v0_4_0" ]
+  deps += [ ":signature-v2_2_0" ]
+  deps += [ ":spki-v0_7_3" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.16.9",
+    "CARGO_PKG_NAME=ecdsa",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=16",
+    "CARGO_PKG_VERSION_PATCH=9",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=d6567e2e26f842ac",
+    "-Cextra-filename=-d6567e2e26f842ac",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"arithmetic\"",
+    "--cfg=feature=\"der\"",
+    "--cfg=feature=\"digest\"",
+    "--cfg=feature=\"hazmat\"",
+    "--cfg=feature=\"pem\"",
+    "--cfg=feature=\"pkcs8\"",
+    "--cfg=feature=\"rfc6979\"",
+    "--cfg=feature=\"signing\"",
+    "--cfg=feature=\"spki\"",
+    "--cfg=feature=\"std\"",
+    "--cfg=feature=\"verifying\"",
+  ]
+}
+
 rust_library("either-v1_16_0") {
   crate_name = "either"
   crate_root = "//third_party/rust-crates/vendor/either/src/lib.rs"
@@ -1860,6 +2214,53 @@ rust_library("either-v1_16_0") {
     "-Cextra-filename=-f530b43d6a0b74ac",
     "--cfg=feature=\"std\"",
     "--cfg=feature=\"use_std\"",
+  ]
+}
+
+rust_library("elliptic-curve-v0_13_8") {
+  crate_name = "elliptic_curve"
+  crate_root = "//third_party/rust-crates/vendor/elliptic-curve/src/lib.rs"
+  output_name = "elliptic_curve-d729f255f442efc8"
+
+  deps = []
+  deps += [ ":base16ct-v0_2_0" ]
+  deps += [ ":crypto-bigint-v0_5_5" ]
+  deps += [ ":digest-v0_10_7" ]
+  deps += [ ":ff-v0_13_1" ]
+  deps += [ ":generic-array-v0_14_7" ]
+  deps += [ ":group-v0_13_0" ]
+  deps += [ ":hkdf-v0_12_4" ]
+  deps += [ ":pem-rfc7468-v0_7_0" ]
+  deps += [ ":pkcs8-v0_10_2" ]
+  deps += [ ":rand_core-v0_6_4" ]
+  deps += [ ":sec1-v0_7_3" ]
+  deps += [ ":subtle-v2_6_1" ]
+  deps += [ ":zeroize-v1_9_0" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.13.8",
+    "CARGO_PKG_NAME=elliptic_curve",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=13",
+    "CARGO_PKG_VERSION_PATCH=8",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=d729f255f442efc8",
+    "-Cextra-filename=-d729f255f442efc8",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"arithmetic\"",
+    "--cfg=feature=\"digest\"",
+    "--cfg=feature=\"ecdh\"",
+    "--cfg=feature=\"ff\"",
+    "--cfg=feature=\"group\"",
+    "--cfg=feature=\"hazmat\"",
+    "--cfg=feature=\"pem\"",
+    "--cfg=feature=\"pkcs8\"",
+    "--cfg=feature=\"sec1\"",
+    "--cfg=feature=\"std\"",
   ]
 }
 
@@ -1989,6 +2390,32 @@ rust_library("fastrand-v2_4_1") {
     "--cfg=feature=\"alloc\"",
     "--cfg=feature=\"default\"",
     "--cfg=feature=\"std\"",
+  ]
+}
+
+rust_library("ff-v0_13_1") {
+  crate_name = "ff"
+  crate_root = "//third_party/rust-crates/vendor/ff/src/lib.rs"
+  output_name = "ff-3ba408af30a022f3"
+
+  deps = []
+  deps += [ ":rand_core-v0_6_4" ]
+  deps += [ ":subtle-v2_6_1" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.13.1",
+    "CARGO_PKG_NAME=ff",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=13",
+    "CARGO_PKG_VERSION_PATCH=1",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=3ba408af30a022f3",
+    "-Cextra-filename=-3ba408af30a022f3",
+    "--cfg=feature=\"alloc\"",
   ]
 }
 
@@ -2399,6 +2826,7 @@ rust_library("generic-array-v0_14_7") {
 
   deps = []
   deps += [ ":typenum-v1_20_1" ]
+  deps += [ ":zeroize-v1_9_0" ]
 
   rustenv = [
     "CARGO_PKG_VERSION=0.14.7",
@@ -2414,78 +2842,33 @@ rust_library("generic-array-v0_14_7") {
     "-Cmetadata=562494e3395ef9c1",
     "-Cextra-filename=-562494e3395ef9c1",
     "--cfg=feature=\"more_lengths\"",
+    "--cfg=feature=\"zeroize\"",
     "--cfg=relaxed_coherence",
   ]
 }
 
-rust_library("getrandom-v0_2_17") {
-  crate_name = "getrandom"
-  crate_root = "//third_party/rust-crates/forks/getrandom-0.2.17/src/lib.rs"
-  output_name = "getrandom-6c97616ab5d987fc"
+rust_library("ghash-v0_5_1") {
+  crate_name = "ghash"
+  crate_root = "//third_party/rust-crates/vendor/ghash/src/lib.rs"
+  output_name = "ghash-216bdf7072b3947c"
 
   deps = []
-  deps += [ ":cfg-if-v1_0_4" ]
-  if (true) {
-    deps += [ ":libc-v0_2_186" ]
-  }
+  deps += [ ":opaque-debug-v0_3_1" ]
+  deps += [ ":polyval-v0_6_2" ]
 
   rustenv = [
-    "CARGO_PKG_VERSION=0.2.17",
-    "CARGO_PKG_NAME=getrandom",
+    "CARGO_PKG_VERSION=0.5.1",
+    "CARGO_PKG_NAME=ghash",
     "CARGO_PKG_VERSION_MAJOR=0",
-    "CARGO_PKG_VERSION_MINOR=2",
-    "CARGO_PKG_VERSION_PATCH=17",
+    "CARGO_PKG_VERSION_MINOR=5",
+    "CARGO_PKG_VERSION_PATCH=1",
   ]
 
   rustflags = [
     "--cap-lints=allow",
-    "--edition=2018",
-    "-Cmetadata=6c97616ab5d987fc",
-    "-Cextra-filename=-6c97616ab5d987fc",
-    "--cfg=feature=\"std\"",
-  ]
-}
-
-rust_library("getrandom-v0_4_3") {
-  crate_name = "getrandom"
-  crate_root = "//third_party/rust-crates/forks/getrandom/src/lib.rs"
-  output_name = "getrandom-ff0545eacb93ce03"
-
-  deps = []
-  deps += [ ":cfg-if-v1_0_4" ]
-  if ((current_os == "linux" || false) &&
-      !((current_os == "linux" && false) || false || false || false || false)) {
-    deps += [ ":libc-v0_2_186" ]
-  }
-  if (false && false) {
-    deps += [ ":r-efi-v6_0_0" ]
-  }
-  if (false || false || false || false || false || (false && false)) {
-    deps += [ ":libc-v0_2_186" ]
-  }
-  if (false || false || false || false) {
-    deps += [ ":libc-v0_2_186" ]
-  }
-  if (false || false || false || false) {
-    deps += [ ":libc-v0_2_186" ]
-  }
-  if (current_os == "mac" || false || false || false) {
-    deps += [ ":libc-v0_2_186" ]
-  }
-
-  rustenv = [
-    "CARGO_PKG_VERSION=0.4.3",
-    "CARGO_PKG_NAME=getrandom",
-    "CARGO_PKG_VERSION_MAJOR=0",
-    "CARGO_PKG_VERSION_MINOR=4",
-    "CARGO_PKG_VERSION_PATCH=3",
-  ]
-
-  rustflags = [
-    "--cap-lints=allow",
-    "--edition=2024",
-    "-Cmetadata=ff0545eacb93ce03",
-    "-Cextra-filename=-ff0545eacb93ce03",
+    "--edition=2021",
+    "-Cmetadata=216bdf7072b3947c",
+    "-Cextra-filename=-216bdf7072b3947c",
   ]
 }
 
@@ -2536,6 +2919,33 @@ rust_library("git-version-v0_3_9") {
     "--edition=2021",
     "-Cmetadata=666aa1b4b33359e",
     "-Cextra-filename=-666aa1b4b33359e",
+  ]
+}
+
+rust_library("group-v0_13_0") {
+  crate_name = "group"
+  crate_root = "//third_party/rust-crates/vendor/group/src/lib.rs"
+  output_name = "group-58682b1ad86e084a"
+
+  deps = []
+  deps += [ ":ff-v0_13_1" ]
+  deps += [ ":rand_core-v0_6_4" ]
+  deps += [ ":subtle-v2_6_1" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.13.0",
+    "CARGO_PKG_NAME=group",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=13",
+    "CARGO_PKG_VERSION_PATCH=0",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=58682b1ad86e084a",
+    "-Cextra-filename=-58682b1ad86e084a",
+    "--cfg=feature=\"alloc\"",
   ]
 }
 
@@ -2697,6 +3107,30 @@ rust_library("heck-v0_5_0") {
   ]
 }
 
+rust_library("hkdf-v0_12_4") {
+  crate_name = "hkdf"
+  crate_root = "//third_party/rust-crates/vendor/hkdf/src/lib.rs"
+  output_name = "hkdf-3daaccf32847ff7d"
+
+  deps = []
+  deps += [ ":hmac-v0_12_1" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.12.4",
+    "CARGO_PKG_NAME=hkdf",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=12",
+    "CARGO_PKG_VERSION_PATCH=4",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2018",
+    "-Cmetadata=3daaccf32847ff7d",
+    "-Cextra-filename=-3daaccf32847ff7d",
+  ]
+}
+
 rust_library("hmac-v0_12_1") {
   crate_name = "hmac"
   crate_root = "//third_party/rust-crates/vendor/hmac/src/lib.rs"
@@ -2718,6 +3152,7 @@ rust_library("hmac-v0_12_1") {
     "--edition=2018",
     "-Cmetadata=d6aaa775a3c1c26d",
     "-Cextra-filename=-d6aaa775a3c1c26d",
+    "--cfg=feature=\"reset\"",
     "--cfg=feature=\"std\"",
   ]
 }
@@ -3690,6 +4125,29 @@ rust_library("once_cell-v1_21_4") {
   ]
 }
 
+rust_library("opaque-debug-v0_3_1") {
+  crate_name = "opaque_debug"
+  crate_root = "//third_party/rust-crates/vendor/opaque-debug/src/lib.rs"
+  output_name = "opaque_debug-aa5e729d76a45ae3"
+
+  deps = []
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.3.1",
+    "CARGO_PKG_NAME=opaque_debug",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=3",
+    "CARGO_PKG_VERSION_PATCH=1",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2018",
+    "-Cmetadata=aa5e729d76a45ae3",
+    "-Cextra-filename=-aa5e729d76a45ae3",
+  ]
+}
+
 rust_library("option-ext-v0_2_0") {
   crate_name = "option_ext"
   crate_root = "//third_party/rust-crates/vendor/option-ext/src/lib.rs"
@@ -3711,6 +4169,49 @@ rust_library("option-ext-v0_2_0") {
     "-Cmetadata=cf5f13ec4f6dc8bf",
     "-Cextra-filename=-cf5f13ec4f6dc8bf",
   ]
+}
+
+rust_library("p256-v0_13_2") {
+  crate_name = "p256"
+  crate_root = "//third_party/rust-crates/vendor/p256/src/lib.rs"
+  output_name = "p256-a1da7003824c23e7"
+
+  deps = []
+  deps += [ ":ecdsa-v0_16_9" ]
+  deps += [ ":elliptic-curve-v0_13_8" ]
+  deps += [ ":primeorder-v0_13_6" ]
+  deps += [ ":sha2-v0_10_9" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.13.2",
+    "CARGO_PKG_NAME=p256",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=13",
+    "CARGO_PKG_VERSION_PATCH=2",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=a1da7003824c23e7",
+    "-Cextra-filename=-a1da7003824c23e7",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"arithmetic\"",
+    "--cfg=feature=\"default\"",
+    "--cfg=feature=\"digest\"",
+    "--cfg=feature=\"ecdh\"",
+    "--cfg=feature=\"ecdsa\"",
+    "--cfg=feature=\"ecdsa-core\"",
+    "--cfg=feature=\"pem\"",
+    "--cfg=feature=\"pkcs8\"",
+    "--cfg=feature=\"sha2\"",
+    "--cfg=feature=\"sha256\"",
+    "--cfg=feature=\"std\"",
+  ]
+
+  aliased_deps = {
+    ecdsa_core = ":ecdsa-v0_16_9"
+  }
 }
 
 rust_library("parking-v2_2_1") {
@@ -3756,6 +4257,31 @@ rust_proc_macro("paste-v1_0_15") {
     "--edition=2018",
     "-Cmetadata=d06f06c5c22d78df",
     "-Cextra-filename=-d06f06c5c22d78df",
+  ]
+}
+
+rust_library("pem-rfc7468-v0_7_0") {
+  crate_name = "pem_rfc7468"
+  crate_root = "//third_party/rust-crates/vendor/pem-rfc7468/src/lib.rs"
+  output_name = "pem_rfc7468-67c3ec68674a9897"
+
+  deps = []
+  deps += [ ":base64ct-v1_8_3" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.7.0",
+    "CARGO_PKG_NAME=pem_rfc7468",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=7",
+    "CARGO_PKG_VERSION_PATCH=0",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=67c3ec68674a9897",
+    "-Cextra-filename=-67c3ec68674a9897",
+    "--cfg=feature=\"alloc\"",
   ]
 }
 
@@ -4103,6 +4629,34 @@ rust_library("pin-utils-v0_1_0") {
   ]
 }
 
+rust_library("pkcs8-v0_10_2") {
+  crate_name = "pkcs8"
+  crate_root = "//third_party/rust-crates/vendor/pkcs8/src/lib.rs"
+  output_name = "pkcs8-9f831a47836867a3"
+
+  deps = []
+  deps += [ ":der-v0_7_10" ]
+  deps += [ ":spki-v0_7_3" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.10.2",
+    "CARGO_PKG_NAME=pkcs8",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=10",
+    "CARGO_PKG_VERSION_PATCH=2",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=9f831a47836867a3",
+    "-Cextra-filename=-9f831a47836867a3",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"pem\"",
+    "--cfg=feature=\"std\"",
+  ]
+}
+
 rust_library("pnet_base-v0_35_0") {
   crate_name = "pnet_base"
   crate_root = "//third_party/rust-crates/vendor/pnet_base/src/lib.rs"
@@ -4181,6 +4735,35 @@ rust_library("pnet_sys-v0_35_0") {
   ]
 }
 
+rust_library("polyval-v0_6_2") {
+  crate_name = "polyval"
+  crate_root = "//third_party/rust-crates/vendor/polyval/src/lib.rs"
+  output_name = "polyval-949cb3e97a458b8a"
+
+  deps = []
+  deps += [ ":cfg-if-v1_0_4" ]
+  deps += [ ":opaque-debug-v0_3_1" ]
+  deps += [ ":universal-hash-v0_5_1" ]
+  if (current_cpu == "arm64" || current_cpu == "x64" || false) {
+    deps += [ ":cpufeatures-v0_2_17" ]
+  }
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.6.2",
+    "CARGO_PKG_NAME=polyval",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=6",
+    "CARGO_PKG_VERSION_PATCH=2",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=949cb3e97a458b8a",
+    "-Cextra-filename=-949cb3e97a458b8a",
+  ]
+}
+
 rust_library("portable-atomic-v1_13_1") {
   crate_name = "portable_atomic"
   crate_root = "//third_party/rust-crates/vendor/portable-atomic/src/lib.rs"
@@ -4254,6 +4837,30 @@ rust_library("ppv-lite86-v0_2_21") {
     "--cfg=feature=\"default\"",
     "--cfg=feature=\"simd\"",
     "--cfg=feature=\"std\"",
+  ]
+}
+
+rust_library("primeorder-v0_13_6") {
+  crate_name = "primeorder"
+  crate_root = "//third_party/rust-crates/vendor/primeorder/src/lib.rs"
+  output_name = "primeorder-922bf93b439b3886"
+
+  deps = []
+  deps += [ ":elliptic-curve-v0_13_8" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.13.6",
+    "CARGO_PKG_NAME=primeorder",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=13",
+    "CARGO_PKG_VERSION_PATCH=6",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=922bf93b439b3886",
+    "-Cextra-filename=-922bf93b439b3886",
   ]
 }
 
@@ -4574,6 +5181,31 @@ rust_library("regex-syntax-v0_8_11") {
   ]
 }
 
+rust_library("rfc6979-v0_4_0") {
+  crate_name = "rfc6979"
+  crate_root = "//third_party/rust-crates/vendor/rfc6979/src/lib.rs"
+  output_name = "rfc6979-928d1a3f4d41205d"
+
+  deps = []
+  deps += [ ":hmac-v0_12_1" ]
+  deps += [ ":subtle-v2_6_1" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.4.0",
+    "CARGO_PKG_NAME=rfc6979",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=4",
+    "CARGO_PKG_VERSION_PATCH=0",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=928d1a3f4d41205d",
+    "-Cextra-filename=-928d1a3f4d41205d",
+  ]
+}
+
 rust_library("ringbuffer-spsc-v0_1_15") {
   crate_name = "ringbuffer_spsc"
   crate_root = "//third_party/rust-crates/vendor/ringbuffer-spsc/src/lib.rs"
@@ -4865,6 +5497,44 @@ rust_library("scopeguard-v1_2_0") {
     "--edition=2015",
     "-Cmetadata=13be818cdb7baccf",
     "-Cextra-filename=-13be818cdb7baccf",
+  ]
+}
+
+rust_library("sec1-v0_7_3") {
+  crate_name = "sec1"
+  crate_root = "//third_party/rust-crates/vendor/sec1/src/lib.rs"
+  output_name = "sec1-e0a4c89567220e77"
+
+  deps = []
+  deps += [ ":base16ct-v0_2_0" ]
+  deps += [ ":der-v0_7_10" ]
+  deps += [ ":generic-array-v0_14_7" ]
+  deps += [ ":pkcs8-v0_10_2" ]
+  deps += [ ":subtle-v2_6_1" ]
+  deps += [ ":zeroize-v1_9_0" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.7.3",
+    "CARGO_PKG_NAME=sec1",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=7",
+    "CARGO_PKG_VERSION_PATCH=3",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=e0a4c89567220e77",
+    "-Cextra-filename=-e0a4c89567220e77",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"default\"",
+    "--cfg=feature=\"der\"",
+    "--cfg=feature=\"pem\"",
+    "--cfg=feature=\"pkcs8\"",
+    "--cfg=feature=\"point\"",
+    "--cfg=feature=\"std\"",
+    "--cfg=feature=\"subtle\"",
+    "--cfg=feature=\"zeroize\"",
   ]
 }
 
@@ -5193,6 +5863,36 @@ rust_library("sha2-const-stable-v0_1_0") {
   ]
 }
 
+rust_library("sha2-v0_10_9") {
+  crate_name = "sha2"
+  crate_root = "//third_party/rust-crates/vendor/sha2/src/lib.rs"
+  output_name = "sha2-14ca0a26bfdbc4e8"
+
+  deps = []
+  deps += [ ":cfg-if-v1_0_4" ]
+  deps += [ ":digest-v0_10_7" ]
+  if (current_cpu == "arm64" || current_cpu == "x64" || false) {
+    deps += [ ":cpufeatures-v0_2_17" ]
+  }
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.10.9",
+    "CARGO_PKG_NAME=sha2",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=10",
+    "CARGO_PKG_VERSION_PATCH=9",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2018",
+    "-Cmetadata=14ca0a26bfdbc4e8",
+    "-Cextra-filename=-14ca0a26bfdbc4e8",
+    "--cfg=feature=\"default\"",
+    "--cfg=feature=\"std\"",
+  ]
+}
+
 rust_library("sha3-v0_10_9") {
   crate_name = "sha3"
   crate_root = "//third_party/rust-crates/vendor/sha3/src/lib.rs"
@@ -5269,6 +5969,35 @@ rust_library("shellexpand-v3_1_2") {
     "--cfg=feature=\"default\"",
     "--cfg=feature=\"dirs\"",
     "--cfg=feature=\"tilde\"",
+  ]
+}
+
+rust_library("signature-v2_2_0") {
+  crate_name = "signature"
+  crate_root = "//third_party/rust-crates/vendor/signature/src/lib.rs"
+  output_name = "signature-86de1fa95ec6cd57"
+
+  deps = []
+  deps += [ ":digest-v0_10_7" ]
+  deps += [ ":rand_core-v0_6_4" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=2.2.0",
+    "CARGO_PKG_NAME=signature",
+    "CARGO_PKG_VERSION_MAJOR=2",
+    "CARGO_PKG_VERSION_MINOR=2",
+    "CARGO_PKG_VERSION_PATCH=0",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=86de1fa95ec6cd57",
+    "-Cextra-filename=-86de1fa95ec6cd57",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"digest\"",
+    "--cfg=feature=\"rand_core\"",
+    "--cfg=feature=\"std\"",
   ]
 }
 
@@ -5456,6 +6185,33 @@ rust_library("spin-v0_9_9") {
   }
 }
 
+rust_library("spki-v0_7_3") {
+  crate_name = "spki"
+  crate_root = "//third_party/rust-crates/vendor/spki/src/lib.rs"
+  output_name = "spki-937f1bf90169664e"
+
+  deps = []
+  deps += [ ":der-v0_7_10" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.7.3",
+    "CARGO_PKG_NAME=spki",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=7",
+    "CARGO_PKG_VERSION_PATCH=3",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=937f1bf90169664e",
+    "-Cextra-filename=-937f1bf90169664e",
+    "--cfg=feature=\"alloc\"",
+    "--cfg=feature=\"pem\"",
+    "--cfg=feature=\"std\"",
+  ]
+}
+
 rust_library("stabby-abi-v72_1_16") {
   crate_name = "stabby_abi"
   crate_root = "//third_party/rust-crates/vendor/stabby-abi/src/lib.rs"
@@ -5618,6 +6374,7 @@ rust_library("subtle-v2_6_1") {
     "--edition=2018",
     "-Cmetadata=821717df2f9b87f1",
     "-Cextra-filename=-821717df2f9b87f1",
+    "--cfg=feature=\"i128\"",
   ]
 }
 
@@ -6599,6 +7356,31 @@ rust_library("unicode-xid-v0_2_6") {
     "-Cmetadata=671f8ba4e4b410d1",
     "-Cextra-filename=-671f8ba4e4b410d1",
     "--cfg=feature=\"default\"",
+  ]
+}
+
+rust_library("universal-hash-v0_5_1") {
+  crate_name = "universal_hash"
+  crate_root = "//third_party/rust-crates/vendor/universal-hash/src/lib.rs"
+  output_name = "universal_hash-8d8132e9308ce13d"
+
+  deps = []
+  deps += [ ":crypto-common-v0_1_7" ]
+  deps += [ ":subtle-v2_6_1" ]
+
+  rustenv = [
+    "CARGO_PKG_VERSION=0.5.1",
+    "CARGO_PKG_NAME=universal_hash",
+    "CARGO_PKG_VERSION_MAJOR=0",
+    "CARGO_PKG_VERSION_MINOR=5",
+    "CARGO_PKG_VERSION_PATCH=1",
+  ]
+
+  rustflags = [
+    "--cap-lints=allow",
+    "--edition=2021",
+    "-Cmetadata=8d8132e9308ce13d",
+    "-Cextra-filename=-8d8132e9308ce13d",
   ]
 }
 

@@ -6,6 +6,7 @@
 # facade's BUILD.gn (the public per-crate aliases). Do not edit by hand.
 gnaw_group_names_rust_crates = [
   "aes",
+  "aes-gcm",
   "ahash",
   "anyhow",
   "arc-swap",
@@ -40,6 +41,7 @@ gnaw_group_names_rust_crates = [
   "git-version",
   "hashbrown",
   "heck",
+  "hkdf",
   "hmac",
   "home",
   "humantime",
@@ -59,6 +61,7 @@ gnaw_group_names_rust_crates = [
   "num-traits",
   "num_cpus",
   "once_cell",
+  "p256",
   "petgraph",
   "phf",
   "pin-project",
@@ -84,6 +87,7 @@ gnaw_group_names_rust_crates = [
   "serde_json",
   "serde_with",
   "serde_yaml",
+  "sha2",
   "sha3",
   "shellexpand",
   "slab",

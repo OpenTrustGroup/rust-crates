@@ -187,6 +187,14 @@ vec_map = "0.8.2"
 # serves the same API from the tokio_vsock shim over HostVsockEndpoint.
 tokio-vsock = "0.5.0"
 
+# The Key Manager's crypto: AES-256-GCM for round keys, P-256 ECDH and ECDSA
+# for the ECIES key wrap and the signed request envelopes, HKDF-SHA256 to
+# derive the wrapping key. RSA is left out on purpose; see the design page.
+aes-gcm = { version = "0.10.3", features = ["zeroize"] }
+hkdf = "0.12.4"
+p256 = { version = "0.13.2", features = ["ecdh", "ecdsa"] }
+sha2 = "0.10.8"
+
 [patch.crates-io]
 
 ### Forks: vendored crates whose code doesn't match the upstream version
