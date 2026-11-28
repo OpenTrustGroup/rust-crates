@@ -1,0 +1,21 @@
+Name: rust-crates
+URL: https://fuchsia.googlesource.com/third_party/rust-crates
+     (no longer served; Fuchsia later moved its crates into fuchsia.git,
+     third_party/rust_crates)
+Version: Fuchsia's tree of 2018-05-24
+License: BSD-3-Clause (this repository's own files); each vendored crate
+         keeps its own license (vendor/<crate>/, forks/<crate>/)
+License File: LICENSE
+
+Upstream revision:
+fbda2e687cee39825d3ee6ee6a2a718d5b4217a8
+("Remove vendor directory", Tim Kilbourn, 2018-05-16), the revision
+Fuchsia's 2018-05-24 tree pinned
+
+Local modifications:
+Open Trust Group's commits over that revision, `git log fbda2e68..`
+(32c690b2, tag fuchsia-2018-baseline on OTG's Gerrit, and after it):
+the xi-editor crates removed; a modern third-party crate graph vendored
+under vendor/ and forks/ with a cargo-gnaw GN pool (the zenoh closure,
+crypto crates and others), Fuchsia fixes to some forked crates, and
+fixes to the system call bindings of rustc_deps' fuchsia-zircon.
